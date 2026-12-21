@@ -88,18 +88,60 @@ const STICKER_DEFS = [
 <path d="M100 75 C128 62 154 52 180 48" stroke="#1a8a4a" stroke-width="3" fill="none"/>
 <circle cx="90" cy="88" r="16" fill="#e8394d"/><circle cx="114" cy="90" r="16" fill="#e8394d"/><circle cx="102" cy="68" r="16" fill="#ff4d61"/>
 <circle cx="85" cy="83" r="4.5" fill="#fff" opacity=".8"/><circle cx="109" cy="85" r="4.5" fill="#fff" opacity=".8"/><circle cx="97" cy="63" r="4.5" fill="#fff" opacity=".8"/>` },
-  { id: 'ginger', w: 170, h: 200, svg: `
-<g stroke="#c47a3d" stroke-width="30" stroke-linecap="round"><path d="M58 96 L24 112"/><path d="M112 96 L146 112"/><path d="M70 140 L54 180"/><path d="M100 140 L116 180"/></g>
-<rect x="46" y="70" width="78" height="82" rx="30" fill="#c47a3d"/>
-<circle cx="85" cy="46" r="36" fill="#c47a3d"/>
-<g stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round">
-  <path d="M18 104 q5 6 0 12"/><path d="M152 104 q-5 6 0 12"/><path d="M44 178 q7 4 14 0"/><path d="M112 178 q7 4 14 0"/>
+  { id: 'ginger', w: 170, h: 190, svg: `
+<g stroke="#c47a3d" stroke-width="28" stroke-linecap="round"><path d="M60 124 L32 138"/><path d="M110 124 L138 138"/><path d="M70 160 L62 176"/><path d="M100 160 L108 176"/></g>
+<g stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"><path d="M26 130 q5 8 0 16"/><path d="M144 130 q-5 8 0 16"/><path d="M52 178 q10 5 20 0"/><path d="M98 178 q10 5 20 0"/></g>
+<rect x="52" y="106" width="66" height="62" rx="28" fill="#c47a3d"/>
+<circle cx="85" cy="66" r="56" fill="#c47a3d"/>
+<circle cx="85" cy="66" r="47" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="9 9" stroke-linecap="round"/>
+<ellipse cx="66" cy="68" rx="8.5" ry="11" fill="#3a2a2a"/><ellipse cx="104" cy="68" rx="8.5" ry="11" fill="#3a2a2a"/>
+<circle cx="69.5" cy="63.5" r="3.4" fill="#fff"/><circle cx="107.5" cy="63.5" r="3.4" fill="#fff"/>
+<circle cx="63" cy="73" r="1.6" fill="#fff"/><circle cx="101" cy="73" r="1.6" fill="#fff"/>
+<ellipse cx="52" cy="86" rx="10" ry="6" fill="#ff9fb5"/><ellipse cx="118" cy="86" rx="10" ry="6" fill="#ff9fb5"/>
+<path d="M78 85 Q81.5 90 85 85 Q88.5 90 92 85" stroke="#3a2a2a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M120 24 L104 13 L106 35Z M120 24 L136 13 L134 35Z" fill="#ff6fa5"/><circle cx="120" cy="24" r="6" fill="#ff8fb8"/>
+<path d="M85 120 c-6 -7 -15 0 0 10 c15 -10 6 -17 0 -10z" fill="#e8394d"/>
+<circle cx="85" cy="146" r="6" fill="#3ddc97"/>` },
+  { id: 'santa', w: 200, h: 232, svg: `
+<ellipse cx="76" cy="222" rx="19" ry="9" fill="#3a2a2a"/><ellipse cx="124" cy="222" rx="19" ry="9" fill="#3a2a2a"/>
+<rect x="50" y="138" width="100" height="84" rx="40" fill="#e8394d"/>
+<rect x="94" y="140" width="12" height="80" fill="#fff"/>
+<rect x="50" y="180" width="100" height="14" fill="#3a2a2a"/>
+<rect x="88" y="177" width="24" height="20" rx="3" fill="none" stroke="#ffcf4a" stroke-width="4"/>
+<circle cx="48" cy="172" r="15" fill="#1f9d55"/><circle cx="152" cy="172" r="15" fill="#1f9d55"/>
+<circle cx="100" cy="100" r="52" fill="#ffd9c2"/>
+<g fill="#fff" stroke="#e8eef5" stroke-width="2"><circle cx="60" cy="120" r="20"/><circle cx="140" cy="120" r="20"/><circle cx="74" cy="140" r="22"/><circle cx="126" cy="140" r="22"/><circle cx="100" cy="150" r="24"/></g>
+<g fill="#fff"><circle cx="64" cy="122" r="17"/><circle cx="136" cy="122" r="17"/><circle cx="78" cy="138" r="19"/><circle cx="122" cy="138" r="19"/><circle cx="100" cy="146" r="21"/></g>
+<ellipse cx="87" cy="120" rx="15" ry="9" fill="#fff" stroke="#e6e6ee" stroke-width="2"/><ellipse cx="113" cy="120" rx="15" ry="9" fill="#fff" stroke="#e6e6ee" stroke-width="2"/>
+<circle cx="100" cy="112" r="8" fill="#ffab91"/>
+<path d="M72 100 Q80 91 88 100" stroke="#3a2a2a" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<path d="M112 100 Q120 91 128 100" stroke="#3a2a2a" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<ellipse cx="66" cy="112" rx="9" ry="5.5" fill="#ff9fb5"/><ellipse cx="134" cy="112" rx="9" ry="5.5" fill="#ff9fb5"/>
+<path d="M48 72 C54 30 96 8 134 20 C158 28 170 50 174 74 L158 70 C152 56 144 50 134 50 C142 58 146 64 148 72Z" fill="#e8394d"/>
+<path d="M66 60 C74 40 92 28 112 26" stroke="#ff7b8c" stroke-width="6" fill="none" stroke-linecap="round"/>
+<rect x="42" y="62" width="116" height="24" rx="12" fill="#fff" stroke="#e6e6ee" stroke-width="3"/>
+<circle cx="174" cy="76" r="13" fill="#fff" stroke="#e6e6ee" stroke-width="3"/>` },
+  { id: 'reindeer', w: 200, h: 222, svg: `
+<g stroke="#8b5a2b" stroke-width="10" stroke-linecap="round" fill="none">
+  <path d="M72 58 C62 40 52 28 42 10"/><path d="M57 34 C46 34 36 30 26 22"/>
+  <path d="M128 58 C138 40 148 28 158 10"/><path d="M143 34 C154 34 164 30 174 22"/>
 </g>
-<circle cx="73" cy="42" r="5.5" fill="#3a2a2a"/><circle cx="97" cy="42" r="5.5" fill="#3a2a2a"/>
-<circle cx="75" cy="40" r="1.8" fill="#fff"/><circle cx="99" cy="40" r="1.8" fill="#fff"/>
-<ellipse cx="64" cy="56" rx="7" ry="4" fill="#ff9fb5"/><ellipse cx="106" cy="56" rx="7" ry="4" fill="#ff9fb5"/>
-<path d="M77 58 Q85 66 93 58" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
-<circle cx="85" cy="94" r="7" fill="#e8394d"/><circle cx="85" cy="116" r="7" fill="#3ddc97"/><circle cx="85" cy="138" r="7" fill="#e8394d"/>` },
+<ellipse cx="42" cy="84" rx="23" ry="11" transform="rotate(-25 42 84)" fill="#a8723f"/>
+<ellipse cx="44" cy="84" rx="13" ry="5" transform="rotate(-25 44 84)" fill="#ffb3c7"/>
+<ellipse cx="158" cy="84" rx="23" ry="11" transform="rotate(25 158 84)" fill="#a8723f"/>
+<ellipse cx="156" cy="84" rx="13" ry="5" transform="rotate(25 156 84)" fill="#ffb3c7"/>
+<ellipse cx="100" cy="184" rx="44" ry="32" fill="#a8723f"/>
+<ellipse cx="100" cy="190" rx="26" ry="20" fill="#ecd2ad"/>
+<ellipse cx="74" cy="212" rx="14" ry="9" fill="#5e3b1c"/><ellipse cx="126" cy="212" rx="14" ry="9" fill="#5e3b1c"/>
+<circle cx="100" cy="102" r="58" fill="#a8723f"/>
+<ellipse cx="100" cy="130" rx="34" ry="24" fill="#ecd2ad"/>
+<ellipse cx="78" cy="96" rx="8" ry="10" fill="#3a2a2a"/><ellipse cx="122" cy="96" rx="8" ry="10" fill="#3a2a2a"/>
+<circle cx="81" cy="92" r="3.2" fill="#fff"/><circle cx="125" cy="92" r="3.2" fill="#fff"/>
+<ellipse cx="64" cy="116" rx="9" ry="5.5" fill="#ff9fb5"/><ellipse cx="136" cy="116" rx="9" ry="5.5" fill="#ff9fb5"/>
+<circle cx="100" cy="118" r="13" fill="#e8394d"/><circle cx="95.5" cy="113.5" r="4" fill="#fff" opacity=".8"/>
+<path d="M92 137 Q100 145 108 137" stroke="#3a2a2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M62 152 Q100 168 138 152 L138 163 Q100 179 62 163Z" fill="#1f9d55"/>
+<circle cx="100" cy="172" r="9" fill="#ffcf4a" stroke="#f0a818" stroke-width="2.5"/><path d="M96 175 L104 175" stroke="#a0700c" stroke-width="2" stroke-linecap="round"/>` },
   { id: 'star', w: 200, h: 200, svg: `
 <path d="${starPath(100, 106, 94, 44)}" fill="#ffcf4a" stroke="#f0a818" stroke-width="7" stroke-linejoin="round"/>
 <circle cx="82" cy="104" r="7.5" fill="#3a2a2a"/><circle cx="118" cy="104" r="7.5" fill="#3a2a2a"/>

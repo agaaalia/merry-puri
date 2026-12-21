@@ -6,7 +6,6 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const CW = 960, CH = 720;            // size of each photo (4:3)
-const DECO_SECONDS = 180;            // decorate timer
 const SHOT_SECONDS = 5;              // self timer per photo
 const LAYOUTS = { 1: { cols: 1, rows: 1 }, 2: { cols: 2, rows: 1 }, 4: { cols: 2, rows: 2 }, 6: { cols: 2, rows: 3 } };
 
@@ -338,9 +337,6 @@ const ed = {
   drag: null,
   selected: null,
   dirty: true,
-  timerLeft: DECO_SECONDS,
-  timerOn: true,
-  timerId: null,
   finishing: false,
 };
 const cur = () => state.photos[ed.idx];
@@ -696,26 +692,14 @@ document.addEventListener('keydown', e => {
   }
 });
 
-/* ---- photo switching, timer ---- */
+/* ---- photo switching ---- */
 function selectPhoto(i) {
   ed.idx = i; ed.selected = null; ed.drawing = null; ed.drag = null;
   $$('#thumbs canvas').forEach((c, j) => c.classList.toggle('active', j === i));
   markDirty();
 }
-function renderTimer() {
-  const m = Math.floor(ed.timerLeft / 60), s = ed.timerLeft % 60;
-  $('#timer-text').textContent = ed.timerOn ? `${m}:${String(s).padStart(2, '0')}` : 'no limit';
-  $('#timer-chip').classList.toggle('off', !ed.timerOn);
-  $('#timer-chip').classList.toggle('hurry', ed.timerOn && ed.timerLeft <= 30);
-}
-$('#timer-chip').onclick = () => {
-  ed.timerOn = !ed.timerOn;
-  toast(ed.timerOn ? '⏰ Timer is on' : '⏰ Timer off: take your time ♡');
-  renderTimer();
-};
 function enterDecorate() {
   ed.idx = 0; ed.selected = null; ed.finishing = false;
-  ed.timerLeft = DECO_SECONDS;
   const th = $('#thumbs');
   th.innerHTML = '';
   state.photos.forEach((ph, i) => {
@@ -729,15 +713,6 @@ function enterDecorate() {
   setTool('pen');
   buildStamps('cute');
   selectPhoto(0);
-  renderTimer();
-  clearInterval(ed.timerId);
-  ed.timerId = setInterval(() => {
-    if (!ed.timerOn) return;
-    ed.timerLeft--;
-    if (ed.timerLeft <= 10 && ed.timerLeft > 0) sfx.tick();
-    renderTimer();
-    if (ed.timerLeft <= 0) { toast('⏰ Time\'s up! Printing your photos ♡'); finish(); }
-  }, 1000);
   show('screen-decorate');
 }
 $('#btn-done').onclick = () => finish();
@@ -780,19 +755,40 @@ const THEMES = {
     },
   },
   ginger: {
-    decos: ['ginger', 'heart', 'candy', 'ornament'], ink: '#a0582a',
+    decos: ['ginger', 'heart', 'ginger', 'candy'], ink: '#a0582a',
     paint(ctx, W, H) {
-      ctx.fillStyle = '#c9874f'; ctx.fillRect(0, 0, W, H);
-      for (let y = 0, row = 0; y < H + 40; y += 40, row++) {
-        for (let x = (row % 2) * 20; x < W + 40; x += 40) {
-          ctx.fillStyle = row % 2 ? 'rgba(255,179,199,.9)' : 'rgba(255,255,255,.85)';
-          ctx.beginPath(); ctx.arc(x, y, row % 2 ? 4 : 5, 0, 6.28); ctx.fill();
-        }
-      }
+      ctx.fillStyle = '#d39258'; ctx.fillRect(0, 0, W, H);
+      const small = ['heart', 'candy', 'star'];
+      tile(ctx, W, H, 150, (r, c) => (r + c) % 2
+        ? { id: small[(r * 3 + c) % 3], size: 52 }
+        : { id: 'ginger', size: 104 });
       ctx.save();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.setLineDash([1, 26]);
-      ctx.strokeRect(26, 26, W - 52, H - 52);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.setLineDash([22, 16]);
+      roundRect(ctx, 22, 22, W - 44, H - 44, 30); ctx.stroke();
       ctx.restore();
+    },
+  },
+  snowy: {
+    decos: ['santa', 'reindeer', 'reindeer', 'santa'], ink: '#3b6fd8',
+    paint(ctx, W, H) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#bfe0ff'); g.addColorStop(1, '#eef7ff');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const r = rng(11);
+      for (let i = 0; i < (W * H) / 7000; i++) {
+        ctx.beginPath(); ctx.arc(r() * W, r() * H, 2 + r() * 5, 0, 6.28);
+        ctx.fillStyle = '#fff'; ctx.fill();
+      }
+      tile(ctx, W, H, 170, (row, c) => {
+        const k = (row * 2 + c) % 4;
+        if (k === 1 || k === 3) return { id: 'snowflake', size: 46 };
+        return { id: k === 0 ? 'santa' : 'reindeer', size: 112 };
+      });
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.moveTo(0, H);
+      ctx.bezierCurveTo(W * 0.2, H - 150, W * 0.45, H - 70, W * 0.6, H - 130);
+      ctx.bezierCurveTo(W * 0.75, H - 180, W * 0.9, H - 90, W, H - 140);
+      ctx.lineTo(W, H); ctx.fill();
     },
   },
   plaid: {
@@ -812,15 +808,24 @@ const THEMES = {
   },
 };
 
+/* repeat stickers across the background like wallpaper */
+function tile(ctx, W, H, step, pick) {
+  for (let r = 0, y = step / 3; y < H + step; y += step, r++) {
+    for (let c = 0, x = (r % 2) * step / 2; x < W + step; x += step, c++) {
+      const p = pick(r, c);
+      if (p) stickerAt(ctx, p.id, x, y, p.size, (r + c) % 2 ? 0.16 : -0.16, false);
+    }
+  }
+}
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
-function stickerAt(ctx, id, x, y, size, rot) {
+function stickerAt(ctx, id, x, y, size, rot, shadow = true) {
   const d = STICKERS[id], k = size / Math.max(d.w, d.h);
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+  if (shadow) { ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; }
   ctx.drawImage(d.img, -d.w * k / 2, -d.h * k / 2, d.w * k, d.h * k);
   ctx.restore();
 }
@@ -836,7 +841,7 @@ function outlinedText(ctx, text, x, y, size, color, font) {
 function buildComposite() {
   const L = LAYOUTS[state.count] || { cols: 2, rows: Math.ceil(state.count / 2) };
   const T = THEMES[state.theme];
-  const PAD = 22, GAP = 46, M = 84, TOP = 90, FOOT = 250;
+  const PAD = 22, GAP = 46, M = 84, TOP = 90, FOOT = 200;
   const cw = CW + PAD * 2, ch = CH + PAD * 2;
   const W = M * 2 + L.cols * cw + (L.cols - 1) * GAP;
   const H = TOP + L.rows * ch + (L.rows - 1) * GAP + FOOT;
@@ -862,28 +867,21 @@ function buildComposite() {
   stickerAt(ctx, d1, 70, 70, 150, -0.35);
   stickerAt(ctx, d2, W - 70, 66, 140, 0.3);
 
-  // footer plaque
-  const fy = H - FOOT / 2 - 6;
-  const pw = Math.min(W - 2 * M - 300, 1100), phh = 176;
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8;
-  roundRect(ctx, W / 2 - pw / 2, fy - phh / 2, pw, phh, 88); ctx.fillStyle = '#fff'; ctx.fill();
-  ctx.restore();
-  ctx.save();
-  roundRect(ctx, W / 2 - pw / 2 + 12, fy - phh / 2 + 12, pw - 24, phh - 24, 76);
-  ctx.setLineDash([16, 12]); ctx.lineWidth = 5; ctx.strokeStyle = '#ffb3c7'; ctx.stroke();
-  ctx.restore();
-  const titleSize = Math.min(78, pw / 7.5);
-  outlinedText(ctx, 'Merry Puri ☆', W / 2, fy - 28, titleSize, T.ink, '"Mochiy Pop One", "Fredoka", sans-serif');
+  // footer: a little "Merry Christmas" + date
+  const fy = H - FOOT / 2 - 4;
   const d = new Date();
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-  ctx.save();
-  ctx.font = `600 ${Math.min(34, pw / 18)}px Fredoka, sans-serif`; ctx.fillStyle = '#5a2a3a';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(`♡ Merry Christmas ♡  ${date}`, W / 2, fy + 52);
-  ctx.restore();
-  stickerAt(ctx, d3, W / 2 - pw / 2 - 80, fy, 150, -0.2);
-  stickerAt(ctx, d4, W / 2 + pw / 2 + 80, fy, 160, 0.18);
+  const text = `Merry Christmas ♡ ${date}`;
+  const font = '"Mochiy Pop One", "Fredoka", sans-serif';
+  let size = 64;
+  ctx.font = `${size}px ${font}`;
+  const maxW = W - 2 * M - 320;
+  if (ctx.measureText(text).width > maxW) size = Math.floor(size * maxW / ctx.measureText(text).width);
+  ctx.font = `${size}px ${font}`;
+  const tw = ctx.measureText(text).width;
+  outlinedText(ctx, text, W / 2, fy, size, T.ink, font);
+  stickerAt(ctx, d3, W / 2 - tw / 2 - 100, fy - 6, 150, -0.2);
+  stickerAt(ctx, d4, W / 2 + tw / 2 + 100, fy - 6, 150, 0.18);
   return c;
 }
 
@@ -896,7 +894,6 @@ function stamp() {
 async function finish() {
   if (ed.finishing) return;
   ed.finishing = true;
-  clearInterval(ed.timerId);
   ed.selected = null; ed.drawing = null; ed.drag = null;
   $('#final-img').classList.remove('ready');
   $('#printing').classList.remove('hidden');
@@ -906,7 +903,7 @@ async function finish() {
   try { await Promise.race([document.fonts.load('80px "Mochiy Pop One"'), sleep(2500)]); } catch (e) { }
   await sleep(600);
   const comp = buildComposite();
-  const name = `merry-puri_${stamp()}`;
+  const name = `christmas-photos_${stamp()}`;
   const blob = await toBlob(comp);
   const singles = [];
   for (let i = 0; i < state.photos.length; i++) {
@@ -929,7 +926,7 @@ $('#btn-share').onclick = async () => {
   const files = filesToSend();
   if (navigator.canShare && navigator.canShare({ files })) {
     try {
-      await navigator.share({ files, title: 'Merry Puri ☆' });
+      await navigator.share({ files, title: 'Merry Christmas ♡' });
       toast('Sent! ♡ Check your phone');
     } catch (e) {
       if (e.name !== 'AbortError') toast('Sharing didn\'t work. Try Download instead.');
@@ -961,3 +958,12 @@ $('#btn-restart').onclick = () => {
 
 /* Redraw once fonts & stickers are ready (text stamps use the cute font) */
 Promise.all([stickersReady, document.fonts?.ready]).then(() => markDirty());
+
+/* Theme swatches & camera frame use the same artwork as the printed frame */
+stickersReady.then(() => {
+  const css = Object.entries(THEMES).map(([k, T]) => {
+    const c = mk(600, 450); T.paint(c.getContext('2d'), 600, 450);
+    return `.theme-${k}{background:url(${c.toDataURL('image/jpeg', 0.85)}) center / cover !important}`;
+  }).join('\n');
+  const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+});
