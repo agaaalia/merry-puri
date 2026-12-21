@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merry Puri ☆ Christmas Photo Booth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<div class="corner-controls">
+  <button id="btn-mute" class="icon-btn" title="Sound on/off">🔊</button>
+  <button id="btn-fs" class="icon-btn" title="Fullscreen">⛶</button>
+</div>
+
+<!-- ============ 1. TITLE ============ -->
+<section id="screen-title" class="screen active">
+  <div class="title-wrap">
+    <div class="kicker">メリクリ ☆ Christmas Photo Booth</div>
+    <div class="mascot-row">
+      <span class="twinkle t1">✦</span>
+      <div class="mascot" id="mascot"></div>
+      <span class="twinkle t2">✧</span>
+      <span class="twinkle t3">✦</span>
+    </div>
+    <h1 class="logo" id="logo" aria-label="Merry Puri"></h1>
+    <p class="tagline">Snap ・ Decorate ・ Share ♡</p>
+    <button id="btn-start" class="btn btn-big pulse">START ♡</button>
+    <p class="tiny">スタートを押してね！</p>
+  </div>
+</section>
+
+<!-- ============ 2. SETUP ============ -->
+<section id="screen-setup" class="screen">
+  <div class="setup-wrap panel">
+    <div class="step-title"><span class="step-num">1</span> How many photos? <small>撮影枚数</small></div>
+    <div class="count-options" id="count-options">
+      <button class="opt-card" data-count="1"><div class="mini g1"><i></i></div><b>1 photo</b><span>Big &amp; bold</span></button>
+      <button class="opt-card" data-count="2"><div class="mini g2"><i></i><i></i></div><b>2 photos</b><span>Side by side</span></button>
+      <button class="opt-card selected" data-count="4"><div class="mini g4"><i></i><i></i><i></i><i></i></div><b>4 photos</b><span>Classic grid</span></button>
+      <button class="opt-card" data-count="6"><div class="mini g6"><i></i><i></i><i></i><i></i><i></i><i></i></div><b>6 photos</b><span>Party sheet</span></button>
+    </div>
+
+    <div class="step-title"><span class="step-num">2</span> Pick a frame <small>フレーム</small></div>
+    <div class="theme-options" id="theme-options">
+      <button class="theme-card selected" data-theme="candy"><div class="swatch theme-candy"></div><b>Candy Cane</b></button>
+      <button class="theme-card" data-theme="night"><div class="swatch theme-night"></div><b>Snowy Night</b></button>
+      <button class="theme-card" data-theme="ginger"><div class="swatch theme-ginger"></div><b>Gingerbread</b></button>
+      <button class="theme-card" data-theme="plaid"><div class="swatch theme-plaid"></div><b>Cozy Plaid</b></button>
+    </div>
+
+    <div class="setup-bottom">
+      <label class="toggle">
+        <input type="checkbox" id="beauty-setup" checked>
+        <span class="track"><span class="knob"></span></span>
+        <span class="toggle-text">✨ Beauty Mode <small>美肌モード: soft glow &amp; brighter skin</small></span>
+      </label>
+      <div class="setup-btns">
+        <button class="btn btn-ghost" id="btn-setup-back">← Back</button>
+        <button class="btn" id="btn-setup-next">Let's shoot! 📸</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. SHOOT ============ -->
+<section id="screen-shoot" class="screen">
+  <div class="look-here">↑ Look at the camera! <small>カメラを見てね</small> ↑</div>
+  <div class="shoot-layout">
+    <div class="cam-frame theme-candy" id="cam-frame">
+      <div class="cam-inner">
+        <video id="cam" autoplay playsinline muted></video>
+        <video id="cam-soft" autoplay playsinline muted></video>
+        <div class="cam-glow"></div>
+        <div class="shot-badge" id="shot-badge">Shot 1 / 4</div>
+        <div class="countdown" id="countdown"></div>
+        <div class="cam-msg" id="cam-msg"></div>
+        <div class="flash" id="flash"></div>
+        <div class="cam-error hidden" id="cam-error">
+          <div>📷💦</div>
+          <p id="cam-error-text">We couldn't open the camera.</p>
+          <button class="btn" id="btn-cam-retry">Try again</button>
+        </div>
+      </div>
+    </div>
+    <aside class="shoot-side panel">
+      <div class="side-title">Your shots</div>
+      <div class="tray" id="tray"></div>
+      <label class="toggle small">
+        <input type="checkbox" id="beauty-shoot" checked>
+        <span class="track"><span class="knob"></span></span>
+        <span class="toggle-text">✨ Beauty</span>
+      </label>
+      <button class="btn btn-shoot" id="btn-shoot">📸 Start!<small>or press SPACE</small></button>
+      <p class="side-hint">Each photo gets a <b>5-second</b> countdown. Strike a pose! ✌️</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ 4. DECORATE ============ -->
+<section id="screen-decorate" class="screen">
+  <header class="deco-header">
+    <div class="deco-title">らくがき Time! <span>✎ Decorate</span></div>
+    <div class="deco-header-right">
+      <button class="timer-chip" id="timer-chip" title="Click to turn the timer on/off">⏰ <span id="timer-text">3:00</span></button>
+      <button class="btn" id="btn-done">Done! ♡</button>
+    </div>
+  </header>
+  <div class="deco-body">
+    <div class="thumbs panel" id="thumbs"></div>
+    <div class="canvas-area">
+      <div class="canvas-wrap"><canvas id="editor" width="960" height="720"></canvas></div>
+      <div class="hint" id="deco-hint">Draw on your photo!</div>
+    </div>
+    <div class="tools panel">
+      <div class="tool-tabs">
+        <button data-tab="pen" class="active">✏️<span>Pen</span></button>
+        <button data-tab="stamp">🎀<span>Stamps</span></button>
+        <button data-tab="text">🔤<span>Text</span></button>
+      </div>
+
+      <div class="tab-body active" id="tab-pen">
+        <div class="label">Pen type</div>
+        <div class="pen-modes" id="pen-modes">
+          <button data-mode="normal" class="active"><i>🖍️</i>Normal</button>
+          <button data-mode="neon"><i>💡</i>Neon</button>
+          <button data-mode="glitter"><i>✨</i>Glitter</button>
+          <button data-mode="rainbow"><i>🌈</i>Rainbow</button>
+          <button data-mode="eraser"><i>🧽</i>Eraser</button>
+        </div>
+        <div class="label">Color</div>
+        <div class="swatches" id="pen-colors"></div>
+        <div class="label">Size</div>
+        <div class="sizes" id="pen-sizes"></div>
+      </div>
+
+      <div class="tab-body" id="tab-stamp">
+        <div class="sub-tabs">
+          <button data-sub="cute" class="active">Cute</button>
+          <button data-sub="emoji">Emoji</button>
+          <button data-sub="words">Words</button>
+        </div>
+        <div class="stamp-grid" id="stamp-grid"></div>
+      </div>
+
+      <div class="tab-body" id="tab-text">
+        <div class="label">Your message</div>
+        <input id="text-input" type="text" maxlength="24" placeholder="Merry Christmas!" autocomplete="off">
+        <div class="label">Color</div>
+        <div class="swatches" id="text-colors"></div>
+        <button class="btn btn-wide" id="btn-add-text">Add text ＋</button>
+      </div>
+
+      <div class="tool-footer">
+        <button class="btn btn-ghost btn-sm" id="btn-undo">↶ Undo</button>
+        <button class="btn btn-ghost btn-sm" id="btn-clear">🗑 Clear</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. FINAL ============ -->
+<section id="screen-final" class="screen">
+  <div class="final-layout">
+    <div class="final-photo">
+      <div class="printing" id="printing">Printing… <span>♡</span></div>
+      <img id="final-img" alt="Your Merry Puri photo">
+    </div>
+    <aside class="final-side panel">
+      <div class="final-title">Yay! ☆<br><span>Your Merry Puri is ready</span></div>
+      <button class="btn btn-wide" id="btn-share">📱 Send to Phone</button>
+      <p class="share-hint">On a Mac, choose <b>AirDrop</b> and tap your iPhone. 🍎</p>
+      <button class="btn btn-wide btn-mint" id="btn-download">💾 Download to Computer</button>
+      <label class="check"><input type="checkbox" id="include-singles"> Also include each single photo</label>
+      <button class="btn btn-ghost btn-wide" id="btn-restart">↺ Start Over</button>
+    </aside>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="stickers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
