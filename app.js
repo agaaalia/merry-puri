@@ -869,9 +869,7 @@ function buildComposite() {
 
   // footer: a little "Merry Christmas" + date
   const fy = H - FOOT / 2 - 4;
-  const d = new Date();
-  const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-  const text = `Merry Christmas ♡ ${date}`;
+  const text = 'Merry Christmas ♡ 2026.12.24';
   const font = '"Mochiy Pop One", "Fredoka", sans-serif';
   let size = 64;
   ctx.font = `${size}px ${font}`;
