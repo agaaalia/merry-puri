@@ -6,7 +6,7 @@
 <title>Merry Puri ☆ Christmas Photo Booth</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Playfair+Display:ital,wght@1,700&family=Great+Vibes&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -38,13 +38,15 @@
 <!-- ============ 2. SETUP ============ -->
 <section id="screen-setup" class="screen">
   <div class="setup-wrap panel">
-    <div class="step-title"><span class="step-num">1</span> How many photos? <small>撮影枚数</small></div>
-    <div class="count-options" id="count-options">
-      <button class="opt-card" data-count="1"><div class="mini g1"><i></i></div><b>1 photo</b><span>Big &amp; bold</span></button>
-      <button class="opt-card" data-count="2"><div class="mini g2"><i></i><i></i></div><b>2 photos</b><span>Side by side</span></button>
-      <button class="opt-card selected" data-count="4"><div class="mini g4"><i></i><i></i><i></i><i></i></div><b>4 photos</b><span>Classic grid</span></button>
-      <button class="opt-card" data-count="6"><div class="mini g6"><i></i><i></i><i></i><i></i><i></i><i></i></div><b>6 photos</b><span>Party sheet</span></button>
+    <div class="step-title"><span class="step-num">1</span> Pick a layout <small>レイアウト</small></div>
+    <div class="layout-options" id="layout-options">
+      <button class="lay-card" data-style="grid"><canvas width="130" height="96"></canvas><b>Grid</b><span>Classic sheet</span></button>
+      <button class="lay-card" data-style="vstrip"><canvas width="130" height="96"></canvas><b>Vertical strip</b><span>Photo-booth film</span></button>
+      <button class="lay-card" data-style="hstrip"><canvas width="130" height="96"></canvas><b>Horizontal strip</b><span>Film, side by side</span></button>
+      <button class="lay-card" data-style="phone"><canvas width="130" height="96"></canvas><b>📱 Phone lockscreen</b><span>9:16 wallpaper</span></button>
+      <button class="lay-card" data-style="laptop"><canvas width="130" height="96"></canvas><b>💻 Laptop lockscreen</b><span>16:9 wallpaper</span></button>
     </div>
+    <div class="count-row"><b>How many photos?</b> <small>撮影枚数</small><div class="count-chips" id="count-chips"></div></div>
 
     <div class="step-title"><span class="step-num">2</span> Pick a frame <small>フレーム</small></div>
     <div class="theme-options" id="theme-options">
@@ -98,7 +100,7 @@
         <span class="toggle-text">✨ Beauty</span>
       </label>
       <button class="btn btn-shoot" id="btn-shoot">📸 Start!<small>or press SPACE</small></button>
-      <p class="side-hint">Each photo gets a <b>5-second</b> countdown. Strike a pose! ✌️</p>
+      <p class="side-hint">Each photo gets a <b>3-second</b> countdown. Strike a pose! ✌️</p>
     </aside>
   </div>
 </section>
@@ -108,6 +110,7 @@
   <header class="deco-header">
     <div class="deco-title">らくがき Time! <span>✎ Decorate</span></div>
     <div class="deco-header-right">
+      <button class="music-chip" id="btn-music">🎵 Music on</button>
       <button class="btn" id="btn-done">Done! ♡</button>
     </div>
   </header>
@@ -145,12 +148,15 @@
           <button data-sub="emoji">Emoji</button>
           <button data-sub="words">Words</button>
         </div>
+        <div class="font-picker hidden" id="words-fonts"></div>
         <div class="stamp-grid" id="stamp-grid"></div>
       </div>
 
       <div class="tab-body" id="tab-text">
         <div class="label">Your message</div>
         <input id="text-input" type="text" maxlength="24" placeholder="Merry Christmas!" autocomplete="off">
+        <div class="label">Font style</div>
+        <div class="font-picker"></div>
         <div class="label">Color</div>
         <div class="swatches" id="text-colors"></div>
         <button class="btn btn-wide" id="btn-add-text">Add text ＋</button>

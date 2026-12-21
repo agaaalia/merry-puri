@@ -5,12 +5,53 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const CW = 960, CH = 720;            // size of each photo (4:3)
-const SHOT_SECONDS = 5;              // self timer per photo
-const LAYOUTS = { 1: { cols: 1, rows: 1 }, 2: { cols: 2, rows: 1 }, 4: { cols: 2, rows: 2 }, 6: { cols: 2, rows: 3 } };
+let CW = 960, CH = 720;              // size of each photo (set by the chosen layout)
+const SHOT_SECONDS = 3;              // self timer per photo
+
+/* Layout styles. Strips use 4:3 photos; lockscreens fit a 9:16 / 16:9 canvas */
+const STYLES = {
+  grid: { counts: [1, 2, 4, 6], def: 4 },
+  vstrip: { counts: [2, 3, 4], def: 4 },
+  hstrip: { counts: [2, 3, 4], def: 3 },
+  phone: { counts: [1, 2], def: 2 },
+  laptop: { counts: [1, 2, 3], def: 3 },
+};
+const PAD = 22; // white photo border
+function layoutSpec(style, n) {
+  if (style === 'grid' || style === 'vstrip' || style === 'hstrip') {
+    const cols = style === 'vstrip' ? 1 : style === 'hstrip' ? n : ({ 1: 1, 2: 2, 4: 2, 6: 2 })[n];
+    const rows = Math.ceil(n / cols);
+    const cw = 960, ch = 720, GAP = 46;
+    const M = style === 'vstrip' ? 112 : 84, TOP = style === 'hstrip' ? 116 : 90, FOOT = style === 'hstrip' ? 250 : 200;
+    const W = M * 2 + cols * (cw + PAD * 2) + (cols - 1) * GAP;
+    const H = TOP + rows * (ch + PAD * 2) + (rows - 1) * GAP + FOOT;
+    const cells = Array.from({ length: n }, (_, i) => ({
+      x: M + (i % cols) * (cw + PAD * 2 + GAP), y: TOP + Math.floor(i / cols) * (ch + PAD * 2 + GAP),
+    }));
+    return { W, H, cw, ch, cells, M, TOP, FOOT, footY: H - FOOT / 2 - 4, decoY: 70, film: style === 'grid' ? null : style };
+  }
+  const phone = style === 'phone';
+  const W = phone ? 1440 : 2560, H = phone ? 2560 : 1440;
+  // phone: keep the top ~30% clear for the lockscreen clock
+  const R = phone ? { x: 90, y: 780, w: 1260, h: 1480 } : { x: 110, y: 110, w: 2340, h: 1080 };
+  const aspect = phone ? (n === 1 ? 3 / 4 : 16 / 9) : (n === 1 ? 16 / 9 : n === 2 ? 4 / 3 : 3 / 4);
+  const cols = phone ? 1 : n, rows = phone ? n : 1, GAP = 50;
+  const maxW = (R.w - (cols - 1) * GAP) / cols - PAD * 2, maxH = (R.h - (rows - 1) * GAP) / rows - PAD * 2;
+  let cw = maxW, ch = cw / aspect;
+  if (ch > maxH) { ch = maxH; cw = ch * aspect; }
+  cw = Math.round(cw); ch = Math.round(ch);
+  const bw = cols * (cw + PAD * 2) + (cols - 1) * GAP, bh = rows * (ch + PAD * 2) + (rows - 1) * GAP;
+  const x0 = R.x + (R.w - bw) / 2, y0 = R.y + (R.h - bh) / 2;
+  const cells = Array.from({ length: n }, (_, i) => ({
+    x: x0 + (i % cols) * (cw + PAD * 2 + GAP), y: y0 + Math.floor(i / cols) * (ch + PAD * 2 + GAP),
+  }));
+  return { W, H, cw, ch, cells, M: R.x, footY: phone ? 2390 : 1320, decoY: phone ? R.y - 70 : 70, film: null };
+}
 
 const state = {
+  style: 'grid',
   count: 4,
+  music: true,
   theme: 'candy',
   beauty: true,
   muted: false,
@@ -49,9 +90,10 @@ function tone(freq, dur, type = 'sine', vol = 0.18, when = 0) {
     o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
   } catch (e) { /* audio is optional */ }
 }
+const decorating = () => document.getElementById('screen-decorate')?.classList.contains('active');
 const sfx = {
-  pop() { tone(660, 0.12, 'triangle', 0.15); tone(990, 0.1, 'triangle', 0.1, 0.05); },
-  tick() { tone(1200, 0.05, 'triangle', 0.08); },
+  pop() { if (decorating()) return; tone(660, 0.12, 'triangle', 0.15); tone(990, 0.1, 'triangle', 0.1, 0.05); },
+  tick() { if (decorating()) return; tone(1200, 0.05, 'triangle', 0.08); },
   beep() { tone(880, 0.16, 'square', 0.07); },
   chime() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.45, 'sine', 0.12, i * 0.08)); },
   jingle() {
@@ -72,6 +114,83 @@ const sfx = {
     } catch (e) { }
   },
 };
+
+/* ============================================================
+   Background music for decorating: soft music-box carols
+   ============================================================ */
+const music = (() => {
+  const freq = n => {
+    const m = n.match(/^([A-G])(#|b)?(\d)$/);
+    const semi = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+    return 440 * Math.pow(2, ((+m[3] + 1) * 12 + semi - 69) / 12);
+  };
+  const parse = s => s.trim().split(/\s+/).map(t => { const [n, d] = t.split(':'); return { f: n === 'R' ? 0 : freq(n), d: +d }; });
+  const SONGS = [
+    { bpm: 116, notes: parse(`
+      E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
+      F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2
+      E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
+      F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 G4:1 G4:1 F4:1 D4:1 C4:4`) },
+    { bpm: 104, notes: parse(`
+      G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2
+      G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2
+      D4:1.5 E4:0.5 F4:1 D4:1 E4:1.5 F4:0.5 G4:1 D4:1 E4:0.5 F#4:0.5 G4:1 A4:0.5 B4:0.5 C5:1 B4:1 A4:1 G4:2
+      G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:0.5 A4:0.5 A4:0.5 A4:0.5 G4:1.5 F4:0.5 E4:1 D4:1 C4:2`) },
+    { bpm: 126, notes: parse(`
+      D4:1 G4:1 G4:0.5 A4:0.5 G4:0.5 F#4:0.5 E4:1 E4:1 E4:1 A4:1 A4:0.5 B4:0.5 A4:0.5 G4:0.5 F#4:1 D4:1 D4:1
+      B4:1 B4:0.5 C5:0.5 B4:0.5 A4:0.5 G4:1 E4:1 D4:0.5 D4:0.5 E4:1 A4:1 F#4:1 G4:2 R:1
+      D4:1 G4:1 G4:1 G4:1 F#4:2 F#4:1 G4:1 F#4:1 E4:1 D4:2 A4:1 B4:1 A4:0.5 A4:0.5 G4:0.5 G4:0.5
+      D5:1 D4:1 D4:0.5 D4:0.5 E4:1 A4:1 F#4:1 G4:3`) },
+    { bpm: 92, notes: parse(`
+      G4:1.5 A4:0.5 G4:1 E4:3 G4:1.5 A4:0.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3
+      A4:2 A4:1 C5:1.5 B4:0.5 A4:1 G4:1.5 A4:0.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:0.5 A4:1 G4:1.5 A4:0.5 G4:1 E4:3
+      D5:2 D5:1 F5:1.5 D5:0.5 B4:1 C5:3 E5:3 C5:1.5 G4:0.5 E4:1 G4:1.5 F4:0.5 D4:1 C4:4`) },
+  ];
+  let out, timer, playing = false, songI = 0, noteI = 0, nextT = 0;
+  function voice(f, t, len) {
+    const a = ac(), ring = Math.max(0.7, len * 1.8);
+    [[1, 0.5, 'sine'], [2, 0.16, 'sine'], [3.01, 0.04, 'triangle']].forEach(([mul, vol, type]) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type; o.frequency.value = f * mul;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + ring);
+      o.connect(g).connect(out); o.start(t); o.stop(t + ring + 0.05);
+    });
+  }
+  function schedule() {
+    const a = ac();
+    while (nextT < a.currentTime + 0.5) {
+      const song = SONGS[songI], spb = 60 / song.bpm;
+      if (noteI >= song.notes.length) { songI = (songI + 1) % SONGS.length; noteI = 0; nextT += spb * 3; continue; }
+      const n = song.notes[noteI++];
+      if (n.f) voice(n.f * 2, nextT, n.d * spb);
+      nextT += n.d * spb;
+    }
+  }
+  function setup() {
+    const a = ac();
+    out = a.createGain(); out.gain.value = 0;
+    const delay = a.createDelay(), fb = a.createGain(), wet = a.createGain();
+    delay.delayTime.value = 0.3; fb.gain.value = 0.3; wet.gain.value = 0.3;
+    out.connect(a.destination); out.connect(delay); delay.connect(fb).connect(delay); delay.connect(wet).connect(a.destination);
+  }
+  return {
+    start() {
+      if (playing || state.muted || !state.music) return;
+      const a = ac(); if (!out) setup();
+      out.gain.cancelScheduledValues(a.currentTime);
+      out.gain.setValueAtTime(out.gain.value, a.currentTime); out.gain.linearRampToValueAtTime(0.12, a.currentTime + 2);
+      playing = true; nextT = a.currentTime + 0.4; schedule(); timer = setInterval(schedule, 120);
+    },
+    stop() {
+      if (!playing) return;
+      playing = false; clearInterval(timer);
+      const a = ac();
+      out.gain.cancelScheduledValues(a.currentTime);
+      out.gain.setValueAtTime(out.gain.value, a.currentTime); out.gain.linearRampToValueAtTime(0, a.currentTime + 1);
+    },
+  };
+})();
 
 /* ============================================================
    Falling snow + confetti
@@ -150,6 +269,7 @@ const confetti = (function () {
 $('#btn-mute').onclick = () => {
   state.muted = !state.muted;
   $('#btn-mute').textContent = state.muted ? '🔇' : '🔊';
+  if (state.muted) music.stop(); else if (decorating()) music.start();
 };
 $('#btn-fs').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
@@ -174,10 +294,40 @@ $('#btn-start').onclick = () => { ac(); sfx.jingle(); show('screen-setup'); };
 /* ============================================================
    2. Setup screen
    ============================================================ */
-$$('#count-options .opt-card').forEach(b => b.onclick = () => {
-  $$('#count-options .opt-card').forEach(x => x.classList.toggle('selected', x === b));
-  state.count = +b.dataset.count; sfx.pop();
+function drawMini(canvas, style, n) {
+  const s = layoutSpec(style, n), ctx = canvas.getContext('2d');
+  const k = Math.min((canvas.width - 8) / s.W, (canvas.height - 8) / s.H);
+  const w = s.W * k, h = s.H * k, x = (canvas.width - w) / 2, y = (canvas.height - h) / 2;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#fff0f4'; ctx.strokeStyle = '#ffb3c7'; ctx.lineWidth = 2;
+  roundRect(ctx, x, y, w, h, 5); ctx.fill(); ctx.stroke();
+  if (style === 'phone' || style === 'laptop') {
+    ctx.fillStyle = '#ff8fb1'; ctx.font = `bold ${Math.round(h * 0.13)}px Fredoka, sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText('12:00', x + w / 2, style === 'phone' ? y + h * 0.17 : y + h * 0.12);
+  }
+  s.cells.forEach(c => {
+    const g = ctx.createLinearGradient(0, y + c.y * k, 0, y + (c.y + s.ch) * k);
+    g.addColorStop(0, '#ffb3c7'); g.addColorStop(1, '#ff7fa8');
+    ctx.fillStyle = g;
+    roundRect(ctx, x + (c.x + PAD) * k, y + (c.y + PAD) * k, s.cw * k, s.ch * k, 2); ctx.fill();
+  });
+}
+function renderSetup() {
+  $$('#layout-options .lay-card').forEach(b => {
+    const st = b.dataset.style, on = st === state.style;
+    b.classList.toggle('selected', on);
+    drawMini($('canvas', b), st, on ? state.count : STYLES[st].def);
+  });
+  $('#count-chips').innerHTML = STYLES[state.style].counts.map(n =>
+    `<button data-n="${n}" class="${n === state.count ? 'active' : ''}">${n}</button>`).join('');
+  $$('#count-chips button').forEach(b => b.onclick = () => { state.count = +b.dataset.n; sfx.pop(); renderSetup(); });
+}
+$$('#layout-options .lay-card').forEach(b => b.onclick = () => {
+  state.style = b.dataset.style;
+  if (!STYLES[state.style].counts.includes(state.count)) state.count = STYLES[state.style].def;
+  sfx.pop(); renderSetup();
 });
+renderSetup();
 $$('#theme-options .theme-card').forEach(b => b.onclick = () => {
   $$('#theme-options .theme-card').forEach(x => x.classList.toggle('selected', x === b));
   state.theme = b.dataset.theme; sfx.pop();
@@ -206,7 +356,7 @@ async function startCam() {
   }
   try {
     const s = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false,
+      video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'user' }, audio: false,
     });
     state.stream = s;
     cam.srcObject = s; camSoft.srcObject = s;
@@ -228,6 +378,10 @@ $('#btn-cam-retry').onclick = startCam;
 
 function enterShoot() {
   state.photos = [];
+  const spec = layoutSpec(state.style, state.count);
+  CW = spec.cw; CH = spec.ch;
+  $('.cam-inner').style.setProperty('--ar', CW / CH);
+  $('#tray').style.setProperty('--ar', CW / CH);
   const frame = $('#cam-frame');
   frame.className = 'cam-frame theme-' + state.theme + (state.beauty ? ' beauty' : '');
   const tray = $('#tray');
@@ -333,6 +487,7 @@ const ed = {
   tool: 'pen',
   pen: { mode: 'normal', color: '#ff5fa2', size: 12 },
   textColor: '#e8394d',
+  font: 'pop',
   drawing: null,
   drag: null,
   selected: null,
@@ -385,6 +540,7 @@ function buildStamps(sub) {
   $$('.sub-tabs button').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
   const g = $('#stamp-grid');
   g.className = 'stamp-grid' + (sub === 'words' ? ' words' : '');
+  $('#words-fonts').classList.toggle('hidden', sub !== 'words');
   if (sub === 'cute') {
     g.innerHTML = STICKER_DEFS.map(d => `<button data-id="${d.id}"><img src="${STICKERS[d.id].url}" alt="${d.id}"></button>`).join('');
     $$('button', g).forEach(b => b.onclick = () => addItem({ kind: 'img', id: b.dataset.id }));
@@ -392,10 +548,12 @@ function buildStamps(sub) {
     g.innerHTML = EMOJI_STAMPS.map(e => `<button data-e="${e}">${e}</button>`).join('');
     $$('button', g).forEach(b => b.onclick = () => addItem({ kind: 'emoji', ch: b.dataset.e }));
   } else {
-    g.innerHTML = WORD_STAMPS.map((w, i) => `<button data-i="${i}" style="color:${w.color}">${w.text}</button>`).join('');
+    const f = FONTS.find(x => x.id === ed.font);
+    const css = `font-family:${f.family.replace(/"/g, "'")}, 'Mochiy Pop One';${f.style.includes('italic') ? 'font-style:italic;' : ''}${f.id === 'script' ? 'font-size:22px;' : ''}`;
+    g.innerHTML = WORD_STAMPS.map((w, i) => `<button data-i="${i}" style="color:${w.color};${css}">${w.text}</button>`).join('');
     $$('button', g).forEach(b => b.onclick = () => {
       const w = WORD_STAMPS[+b.dataset.i];
-      addItem({ kind: 'text', text: w.text, color: w.color, size: 76 });
+      addItem({ kind: 'text', text: w.text, color: w.color, size: 76, font: ed.font });
     });
   }
 }
@@ -404,18 +562,39 @@ $$('.sub-tabs button').forEach(b => b.onclick = () => { buildStamps(b.dataset.su
 $('#btn-add-text').onclick = () => {
   const t = $('#text-input').value.trim();
   if (!t) { $('#text-input').focus(); toast('Type a message first ♡'); return; }
-  addItem({ kind: 'text', text: t, color: ed.textColor, size: 80 });
+  addItem({ kind: 'text', text: t, color: ed.textColor, size: 80, font: ed.font });
   $('#text-input').value = '';
 };
 $('#text-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btn-add-text').click(); });
 
 /* ---- items (stickers / emoji / text) ---- */
-const textFont = it => `${it.size}px "Mochiy Pop One", "Fredoka", sans-serif`;
+const FONTS = [
+  { id: 'pop', label: 'Bubble', family: '"Mochiy Pop One"', style: '', scale: 1, outline: 1 },
+  { id: 'gal', label: 'Gal ♡', family: '"Hachi Maru Pop"', style: '', scale: 1.05, outline: 1 },
+  { id: 'serif', label: 'Serif', family: '"Playfair Display"', style: 'italic 700', scale: 1.1, outline: 0.8 },
+  { id: 'script', label: 'Script', family: '"Great Vibes"', style: '', scale: 1.45, outline: 0.55 },
+  { id: 'festive', label: 'Festive', family: '"Mountains of Christmas"', style: '700', scale: 1.2, outline: 0.8 },
+];
+const fontOf = it => FONTS.find(f => f.id === it.font) || FONTS[0];
+const textFont = it => { const f = fontOf(it); return `${f.style} ${Math.round(it.size * f.scale)}px ${f.family}, "Mochiy Pop One", "Fredoka", sans-serif`; };
+FONTS.forEach(f => document.fonts?.load(`${f.style} 60px ${f.family}`).then(() => markDirty()).catch(() => { }));
+function buildFontPickers() {
+  $$('.font-picker').forEach(el => {
+    el.innerHTML = FONTS.map(f => `<button data-f="${f.id}" class="${f.id === ed.font ? 'active' : ''}" style="font-family:${f.family.replace(/"/g, "'")};${f.style.includes('italic') ? 'font-style:italic;' : ''}${f.style.match(/\d00/) ? 'font-weight:' + f.style.match(/\d00/)[0] + ';' : ''}"><span>Aa</span><small>${f.label}</small></button>`).join('');
+    $$('button', el).forEach(b => b.onclick = () => {
+      ed.font = b.dataset.f;
+      if (ed.selected?.kind === 'text' && ed.picked) { ed.selected.font = ed.font; markDirty(); updateThumb(ed.idx); }
+      buildFontPickers();
+      if ($('#stamp-grid').classList.contains('words')) buildStamps('words');
+    });
+  });
+}
 function itemSize(it) {
   if (it.kind === 'img') { const d = STICKERS[it.id]; return { w: d.w, h: d.h }; }
   if (it.kind === 'emoji') return { w: 150, h: 150 };
   measure.font = textFont(it);
-  return { w: measure.measureText(it.text).width + it.size * 0.4, h: it.size * 1.4 };
+  const fs = it.size * fontOf(it).scale;
+  return { w: measure.measureText(it.text).width + fs * 0.4, h: fs * 1.45 };
 }
 function addItem(it) {
   const ph = cur();
@@ -428,7 +607,7 @@ function addItem(it) {
   if (it.kind === 'text') it.s = Math.min(1, (CW * 0.8) / sz.w);
   ph.items.push(it);
   ph.history.push({ t: 'item', item: it });
-  ed.selected = it;
+  ed.selected = it; ed.picked = false;
   if (ed.tool === 'pen') setTool('stamp');
   sfx.pop(); markDirty(); updateThumb(ed.idx);
 }
@@ -444,8 +623,9 @@ function drawItem(ctx, it) {
     ctx.fillText(it.ch, 0, 8);
   } else {
     ctx.font = textFont(it); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.lineWidth = it.size * 0.36; ctx.strokeStyle = it.color; ctx.strokeText(it.text, 0, 0);
-    ctx.lineWidth = it.size * 0.2; ctx.strokeStyle = '#fff'; ctx.strokeText(it.text, 0, 0);
+    const f = fontOf(it), fs = it.size * f.scale;
+    ctx.lineWidth = fs * 0.34 * f.outline; ctx.strokeStyle = it.color; ctx.strokeText(it.text, 0, 0);
+    ctx.lineWidth = fs * 0.19 * f.outline; ctx.strokeStyle = '#fff'; ctx.strokeText(it.text, 0, 0);
     ctx.fillStyle = it.color; ctx.fillText(it.text, 0, 0);
   }
   ctx.restore();
@@ -622,7 +802,7 @@ editor.addEventListener('pointerdown', e => {
   }
   const hit = hitItem(ph, p);
   if (hit) {
-    ed.selected = hit;
+    ed.selected = hit; ed.picked = true;
     ph.items = ph.items.filter(x => x !== hit).concat(hit); // bring to front
     ed.drag = { type: 'move', it: hit, ox: hit.x - p.x, oy: hit.y - p.y };
     editor.style.cursor = 'grabbing';
@@ -700,10 +880,11 @@ function selectPhoto(i) {
 }
 function enterDecorate() {
   ed.idx = 0; ed.selected = null; ed.finishing = false;
+  editor.width = CW; editor.height = CH; tmp.width = CW; tmp.height = CH;
   const th = $('#thumbs');
   th.innerHTML = '';
   state.photos.forEach((ph, i) => {
-    const c = mk(192, 144);
+    const c = mk(192, Math.round(192 * CH / CW));
     c.onclick = () => { selectPhoto(i); sfx.tick(); };
     th.appendChild(c);
     const n = document.createElement('div'); n.className = 'num'; n.textContent = `♡ ${i + 1}`;
@@ -712,10 +893,18 @@ function enterDecorate() {
   });
   setTool('pen');
   buildStamps('cute');
+  buildFontPickers();
   selectPhoto(0);
   show('screen-decorate');
+  renderMusicBtn();
+  music.start();
 }
 $('#btn-done').onclick = () => finish();
+function renderMusicBtn() { $('#btn-music').textContent = state.music ? '🎵 Music on' : '🎵 Music off'; $('#btn-music').classList.toggle('off', !state.music); }
+$('#btn-music').onclick = () => {
+  state.music = !state.music; renderMusicBtn();
+  if (state.music) { if (state.muted) toast('Sound is muted (🔇 top right)'); music.start(); } else music.stop();
+};
 
 /* ============================================================
    5. Final composite + share/download
@@ -838,48 +1027,65 @@ function outlinedText(ctx, text, x, y, size, color, font) {
   ctx.restore();
 }
 
+function drawFilmHoles(ctx, s) {
+  const hole = (x, y, w, h) => { roundRect(ctx, x - w / 2, y - h / 2, w, h, 7); ctx.fill(); };
+  ctx.save();
+  if (s.film === 'vstrip') {
+    const top = 30, bot = s.H - s.FOOT + 10;
+    ctx.fillStyle = 'rgba(60,30,40,.35)';
+    [s.M / 2, s.W - s.M / 2].forEach(x => { roundRect(ctx, x - 32, top - 20, 64, bot - top + 40, 14); ctx.fill(); });
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    for (let y = top; y <= bot; y += 64) [s.M / 2, s.W - s.M / 2].forEach(x => hole(x, y, 30, 38));
+  } else if (s.film === 'hstrip') {
+    const ys = [s.TOP / 2, s.TOP + s.ch + PAD * 2 + 52];
+    ctx.fillStyle = 'rgba(60,30,40,.35)';
+    ys.forEach(y => { roundRect(ctx, 20, y - 32, s.W - 40, 64, 14); ctx.fill(); });
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    for (let x = 50; x <= s.W - 40; x += 64) ys.forEach(y => hole(x, y, 38, 30));
+  }
+  ctx.restore();
+}
+
 function buildComposite() {
-  const L = LAYOUTS[state.count] || { cols: 2, rows: Math.ceil(state.count / 2) };
+  const s = layoutSpec(state.style, state.count);
   const T = THEMES[state.theme];
-  const PAD = 22, GAP = 46, M = 84, TOP = 90, FOOT = 200;
-  const cw = CW + PAD * 2, ch = CH + PAD * 2;
-  const W = M * 2 + L.cols * cw + (L.cols - 1) * GAP;
-  const H = TOP + L.rows * ch + (L.rows - 1) * GAP + FOOT;
+  const { W, H } = s, cw = s.cw + PAD * 2, ch = s.ch + PAD * 2;
   const c = mk(W, H), ctx = c.getContext('2d');
   T.paint(ctx, W, H);
+  drawFilmHoles(ctx, s);
 
   state.photos.forEach((ph, i) => {
-    const col = i % L.cols, row = Math.floor(i / L.cols);
-    const x = M + col * (cw + GAP), y = TOP + row * (ch + GAP);
-    const tilt = (i % 2 ? 1 : -1) * 0.008;
+    const { x, y } = s.cells[i];
+    const tilt = s.film ? 0 : (i % 2 ? 1 : -1) * 0.008;
     ctx.save();
     ctx.translate(x + cw / 2, y + ch / 2); ctx.rotate(tilt); ctx.translate(-cw / 2, -ch / 2);
     ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
     roundRect(ctx, 0, 0, cw, ch, 26); ctx.fillStyle = '#fff'; ctx.fill();
     ctx.shadowColor = 'transparent';
-    roundRect(ctx, PAD, PAD, CW, CH, 14); ctx.clip();
+    roundRect(ctx, PAD, PAD, s.cw, s.ch, 14); ctx.clip();
     ctx.drawImage(photoCanvas(ph), PAD, PAD);
     ctx.restore();
   });
 
   // corner decorations
   const [d1, d2, d3, d4] = T.decos;
-  stickerAt(ctx, d1, 70, 70, 150, -0.35);
-  stickerAt(ctx, d2, W - 70, 66, 140, 0.3);
+  const big = Math.max(W, H) > 2000 ? 1.4 : 1;
+  stickerAt(ctx, d1, 70 * big, s.decoY, 150 * big, -0.35);
+  stickerAt(ctx, d2, W - 70 * big, s.decoY, 140 * big, 0.3);
 
-  // footer: a little "Merry Christmas" + date
-  const fy = H - FOOT / 2 - 4;
-  const text = 'Merry Christmas ♡ 2026.12.24';
+  // footer: "Merry Christmas" + date (two lines on narrow sheets)
   const font = '"Mochiy Pop One", "Fredoka", sans-serif';
-  let size = 64;
+  const want = Math.round(64 * big), maxW = W - 2 * s.M - 260 * big;
+  const fit = (t, sz) => { ctx.font = `${sz}px ${font}`; const w = ctx.measureText(t).width; return w > maxW ? Math.floor(sz * maxW / w) : sz; };
+  let lines = ['Merry Christmas ♡ 2026.12.24'];
+  let size = fit(lines[0], want);
+  if (size < want * 0.85) { lines = ['Merry Christmas ♡', '2026.12.24']; size = Math.min(fit(lines[0], want), want); }
   ctx.font = `${size}px ${font}`;
-  const maxW = W - 2 * M - 320;
-  if (ctx.measureText(text).width > maxW) size = Math.floor(size * maxW / ctx.measureText(text).width);
-  ctx.font = `${size}px ${font}`;
-  const tw = ctx.measureText(text).width;
-  outlinedText(ctx, text, W / 2, fy, size, T.ink, font);
-  stickerAt(ctx, d3, W / 2 - tw / 2 - 100, fy - 6, 150, -0.2);
-  stickerAt(ctx, d4, W / 2 + tw / 2 + 100, fy - 6, 150, 0.18);
+  const tw = Math.max(...lines.map(t => ctx.measureText(t).width));
+  const lh = size * 1.25, top = s.footY - (lines.length - 1) * lh / 2;
+  lines.forEach((t, i) => outlinedText(ctx, t, W / 2, top + i * lh, size, T.ink, font));
+  stickerAt(ctx, d3, W / 2 - tw / 2 - 95 * big, s.footY - 6, 140 * big, -0.2);
+  stickerAt(ctx, d4, W / 2 + tw / 2 + 95 * big, s.footY - 6, 140 * big, 0.18);
   return c;
 }
 
@@ -892,6 +1098,7 @@ function stamp() {
 async function finish() {
   if (ed.finishing) return;
   ed.finishing = true;
+  music.stop();
   ed.selected = null; ed.drawing = null; ed.drag = null;
   $('#final-img').classList.remove('ready');
   $('#printing').classList.remove('hidden');
@@ -946,7 +1153,7 @@ $('#btn-download').onclick = async () => {
 };
 $('#btn-restart').onclick = () => {
   if (!confirm('Start over? Make sure you\'ve saved or sent your photos first ♡')) return;
-  stopCam();
+  stopCam(); music.stop();
   state.photos = [];
   if (state.final?.url) URL.revokeObjectURL(state.final.url);
   state.final = null;
