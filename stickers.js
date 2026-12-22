@@ -187,7 +187,196 @@ const STICKER_DEFS = [
 <rect x="30" y="146" width="100" height="40" rx="18" fill="#fff" stroke="#e6e6ee" stroke-width="4"/>` },
 ];
 
-const EMOJI_STAMPS = ['🎅', '🤶', '🦌', '⛄', '🎄', '🎁', '🔔', '🕯️', '🧦', '🍪', '🥛', '⭐', '✨', '❄️', '💖', '🎀', '🍰', '🧸', '🐻‍❄️', '🍓', '😻', '🥰', '😜', '👑'];
+/* ---- helpers for the new stickers ---- */
+function kface(cx, cy, s = 1, mouth = 'w') {
+  const ex = 15 * s;
+  const m = mouth === 'w'
+    ? `<path d="M${cx - 6 * s} ${cy + 9 * s} Q${cx - 3 * s} ${cy + 13 * s} ${cx} ${cy + 9 * s} Q${cx + 3 * s} ${cy + 13 * s} ${cx + 6 * s} ${cy + 9 * s}" stroke="#3a2a2a" stroke-width="${2.6 * s}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+    : `<path d="M${cx - 6 * s} ${cy + 9 * s} Q${cx} ${cy + 16 * s} ${cx + 6 * s} ${cy + 9 * s}" stroke="#3a2a2a" stroke-width="${2.6 * s}" fill="none" stroke-linecap="round"/>`;
+  return `<ellipse cx="${cx - ex}" cy="${cy}" rx="${5.5 * s}" ry="${7 * s}" fill="#3a2a2a"/><ellipse cx="${cx + ex}" cy="${cy}" rx="${5.5 * s}" ry="${7 * s}" fill="#3a2a2a"/>
+<circle cx="${cx - ex + 2 * s}" cy="${cy - 2.6 * s}" r="${2.3 * s}" fill="#fff"/><circle cx="${cx + ex + 2 * s}" cy="${cy - 2.6 * s}" r="${2.3 * s}" fill="#fff"/>
+<ellipse cx="${cx - 27 * s}" cy="${cy + 10 * s}" rx="${7.5 * s}" ry="${4.5 * s}" fill="#ff9fb5" opacity=".9"/><ellipse cx="${cx + 27 * s}" cy="${cy + 10 * s}" rx="${7.5 * s}" ry="${4.5 * s}" fill="#ff9fb5" opacity=".9"/>${m}`;
+}
+function heartPath(cx, cy, s) {
+  return `M${cx} ${cy + s * 0.9} C${cx - s * 1.5} ${cy} ${cx - s * 0.9} ${cy - s * 1.05} ${cx} ${cy - s * 0.35} C${cx + s * 0.9} ${cy - s * 1.05} ${cx + s * 1.5} ${cy} ${cx} ${cy + s * 0.9}Z`;
+}
+function bowSVG(main, dark, light) {
+  return `
+<path d="M95 78 L68 140 L86 133 L95 150 L104 82Z" fill="${dark}"/>
+<path d="M105 78 L132 140 L114 133 L105 150 L96 82Z" fill="${dark}"/>
+<path d="M100 70 C70 18 12 24 18 66 C24 106 76 96 100 70Z" fill="${main}"/>
+<path d="M100 70 C130 18 188 24 182 66 C176 106 124 96 100 70Z" fill="${main}"/>
+<path d="M40 52 C52 40 70 44 82 56" stroke="${light}" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M160 52 C148 40 130 44 118 56" stroke="${light}" stroke-width="7" fill="none" stroke-linecap="round"/>
+<circle cx="100" cy="72" r="17" fill="${dark}"/><circle cx="95" cy="67" r="5" fill="${light}"/>`;
+}
+const JP = 'Hiragino Maru Gothic ProN, Hiragino Sans, Yu Gothic, Meiryo, sans-serif';
+
+const NEW_STICKERS = [
+  /* ---------- kawaii ---------- */
+  { id: 'catears', cat: 'kawaii', w: 240, h: 130, svg: `
+<path d="M28 122 Q120 58 212 122" stroke="#ff8fb8" stroke-width="14" fill="none" stroke-linecap="round"/>
+<path d="M44 106 L56 16 L112 80Z" fill="#4a3a3a" stroke-linejoin="round"/><path d="M58 92 L64 42 L96 76Z" fill="#ff9fc0"/>
+<path d="M196 106 L184 16 L128 80Z" fill="#4a3a3a"/><path d="M182 92 L176 42 L144 76Z" fill="#ff9fc0"/>` },
+  { id: 'bunnyears', cat: 'kawaii', w: 220, h: 200, svg: `
+<ellipse cx="75" cy="86" rx="27" ry="76" transform="rotate(-12 75 86)" fill="#fff" stroke="#f1d6e0" stroke-width="5"/>
+<ellipse cx="75" cy="92" rx="13" ry="54" transform="rotate(-12 75 92)" fill="#ffb3cf"/>
+<ellipse cx="145" cy="86" rx="27" ry="76" transform="rotate(12 145 86)" fill="#fff" stroke="#f1d6e0" stroke-width="5"/>
+<ellipse cx="145" cy="92" rx="13" ry="54" transform="rotate(12 145 92)" fill="#ffb3cf"/>
+<path d="M28 192 Q110 132 192 192" stroke="#ff8fb8" stroke-width="14" fill="none" stroke-linecap="round"/>` },
+  { id: 'tiara', cat: 'kawaii', w: 220, h: 130, svg: `
+<path d="M20 110 L40 40 L75 86 L110 18 L145 86 L180 40 L200 110Z" fill="#ffd95e" stroke="#e8b020" stroke-width="5" stroke-linejoin="round"/>
+<rect x="16" y="100" width="188" height="24" rx="12" fill="#ffcf4a" stroke="#e8b020" stroke-width="4"/>
+<circle cx="40" cy="38" r="8" fill="#fff"/><circle cx="110" cy="16" r="9" fill="#fff"/><circle cx="180" cy="38" r="8" fill="#fff"/>
+<path d="${heartPath(110, 66, 16)}" fill="#ff6fa5"/><circle cx="64" cy="84" r="7" fill="#7cc6f0"/><circle cx="156" cy="84" r="7" fill="#7cc6f0"/>
+<g fill="#ff8fb8"><circle cx="50" cy="112" r="4"/><circle cx="85" cy="112" r="4"/><circle cx="135" cy="112" r="4"/><circle cx="170" cy="112" r="4"/></g>` },
+  { id: 'heartglasses', cat: 'kawaii', w: 260, h: 110, svg: `
+<path d="M112 46 Q130 32 148 46" stroke="#c2185b" stroke-width="8" fill="none" stroke-linecap="round"/>
+<path d="M6 40 L26 42" stroke="#c2185b" stroke-width="8" stroke-linecap="round"/><path d="M254 40 L234 42" stroke="#c2185b" stroke-width="8" stroke-linecap="round"/>
+<path d="${heartPath(70, 58, 46)}" fill="#ff4f9a" stroke="#c2185b" stroke-width="7" stroke-linejoin="round"/>
+<path d="${heartPath(190, 58, 46)}" fill="#ff4f9a" stroke="#c2185b" stroke-width="7" stroke-linejoin="round"/>
+<ellipse cx="50" cy="44" rx="9" ry="14" transform="rotate(-30 50 44)" fill="rgba(255,255,255,.6)"/><ellipse cx="170" cy="44" rx="9" ry="14" transform="rotate(-30 170 44)" fill="rgba(255,255,255,.6)"/>` },
+  { id: 'bowpink', cat: 'kawaii', w: 200, h: 155, svg: bowSVG('#ffb3cf', '#ff8fb8', '#ffe0ec') },
+  { id: 'bowlilac', cat: 'kawaii', w: 200, h: 155, svg: bowSVG('#c9b3ff', '#a98bf0', '#ece4ff') },
+  { id: 'onigiri', cat: 'kawaii', w: 180, h: 170, svg: `
+<path d="M90 10 C122 10 172 100 170 130 C168 160 140 164 90 164 C40 164 12 160 10 130 C8 100 58 10 90 10Z" fill="#fff" stroke="#e3e6ea" stroke-width="4"/>
+<rect x="56" y="114" width="68" height="52" rx="6" fill="#2b4a3a"/>
+${kface(90, 82, 1.1)}` },
+  { id: 'dango', cat: 'kawaii', w: 120, h: 232, svg: `
+<rect x="56" y="10" width="8" height="216" rx="4" fill="#d9a066"/>
+<circle cx="60" cy="50" r="36" fill="#ffb3cf"/><circle cx="60" cy="118" r="36" fill="#fff" stroke="#efe6ea" stroke-width="3"/><circle cx="60" cy="186" r="36" fill="#a8e6a1"/>
+${kface(60, 48, 0.75, 's')}${kface(60, 116, 0.75)}${kface(60, 184, 0.75, 's')}` },
+  { id: 'shortcake', cat: 'kawaii', w: 200, h: 180, svg: `
+<path d="M18 84 L182 52 L182 152 L18 172Z" fill="#fff6e8" stroke="#f3d9b8" stroke-width="3" stroke-linejoin="round"/>
+<path d="M18 116 L182 92 L182 110 L18 134Z" fill="#ffe0a3"/>
+<g fill="#ff5f73"><circle cx="50" cy="124" r="7"/><circle cx="100" cy="116" r="7"/><circle cx="150" cy="108" r="7"/></g>
+<path d="M18 84 L182 52 L182 64 L18 96Z" fill="#fff"/>
+<g fill="#fff" stroke="#f3e3cf" stroke-width="2"><circle cx="44" cy="80" r="13"/><circle cx="100" cy="68" r="13"/><circle cx="156" cy="58" r="13"/></g>
+<path d="M100 54 C82 38 86 14 100 22 C114 14 118 38 100 54Z" fill="#e8394d"/>
+<path d="M92 20 L100 12 L108 20 L100 25Z" fill="#2fbf6b"/>
+<g fill="#ffe08a"><circle cx="96" cy="34" r="1.6"/><circle cx="104" cy="40" r="1.6"/><circle cx="98" cy="44" r="1.6"/></g>
+${kface(96, 140, 0.9)}` },
+  { id: 'neko', cat: 'kawaii', w: 200, h: 180, svg: `
+<path d="M28 84 L40 10 L96 52Z" fill="#fff" stroke="#e0d6dc" stroke-width="4" stroke-linejoin="round"/><path d="M44 64 L50 32 L78 52Z" fill="#ffb3cf"/>
+<path d="M172 84 L160 10 L104 52Z" fill="#fff" stroke="#e0d6dc" stroke-width="4" stroke-linejoin="round"/><path d="M156 64 L150 32 L122 52Z" fill="#ffb3cf"/>
+<ellipse cx="100" cy="106" rx="86" ry="68" fill="#fff" stroke="#e0d6dc" stroke-width="4"/>
+<g stroke="#c9bfc5" stroke-width="3" stroke-linecap="round"><path d="M20 108 L50 112"/><path d="M22 124 L50 120"/><path d="M180 108 L150 112"/><path d="M178 124 L150 120"/></g>
+${kface(100, 100, 1.25)}<path d="M96 104 L104 104 L100 109Z" fill="#ff8fb8"/>` },
+  { id: 'shiba', cat: 'kawaii', w: 200, h: 186, svg: `
+<path d="M30 80 L44 12 L94 50Z" fill="#e8964a" stroke-linejoin="round"/><path d="M44 64 L52 32 L78 52Z" fill="#fff4e2"/>
+<path d="M170 80 L156 12 L106 50Z" fill="#e8964a"/><path d="M156 64 L148 32 L122 52Z" fill="#fff4e2"/>
+<ellipse cx="100" cy="108" rx="84" ry="68" fill="#e8964a"/>
+<path d="M30 124 Q100 196 170 124 Q156 98 100 116 Q44 98 30 124Z" fill="#fff4e2"/>
+<circle cx="74" cy="80" r="6" fill="#fff4e2"/><circle cx="126" cy="80" r="6" fill="#fff4e2"/>
+${kface(100, 98, 1.15, 's')}<ellipse cx="100" cy="118" rx="8" ry="5.5" fill="#3a2a2a"/>` },
+  { id: 'panda', cat: 'kawaii', w: 200, h: 180, svg: `
+<circle cx="44" cy="44" r="28" fill="#3a3a44"/><circle cx="156" cy="44" r="28" fill="#3a3a44"/>
+<ellipse cx="100" cy="104" rx="86" ry="70" fill="#fff" stroke="#e6e6ee" stroke-width="4"/>
+<ellipse cx="68" cy="96" rx="20" ry="26" transform="rotate(30 68 96)" fill="#3a3a44"/><ellipse cx="132" cy="96" rx="20" ry="26" transform="rotate(-30 132 96)" fill="#3a3a44"/>
+<circle cx="71" cy="94" r="7" fill="#fff"/><circle cx="129" cy="94" r="7" fill="#fff"/><circle cx="72" cy="95" r="4" fill="#3a3a44"/><circle cx="128" cy="95" r="4" fill="#3a3a44"/>
+<ellipse cx="100" cy="120" rx="9" ry="6" fill="#3a3a44"/>
+<path d="M92 130 Q96 136 100 130 Q104 136 108 130" stroke="#3a3a44" stroke-width="3" fill="none" stroke-linecap="round"/>
+<ellipse cx="50" cy="124" rx="10" ry="6" fill="#ff9fb5"/><ellipse cx="150" cy="124" rx="10" ry="6" fill="#ff9fb5"/>` },
+  { id: 'sakura', cat: 'kawaii', w: 200, h: 200, svg: `
+${[0, 72, 144, 216, 288].map(a => `<path d="M100 100 C66 72 70 28 92 15 L100 27 L108 15 C130 28 134 72 100 100Z" transform="rotate(${a} 100 100)" fill="#ffc1d9" stroke="#ff8fb8" stroke-width="3" stroke-linejoin="round"/>`).join('')}
+<circle cx="100" cy="100" r="16" fill="#fff0a8"/>
+${[0, 72, 144, 216, 288].map(a => `<circle cx="100" cy="76" r="3.5" fill="#ff6fa5" transform="rotate(${a + 36} 100 100)"/>`).join('')}` },
+  { id: 'chu', cat: 'kawaii', w: 220, h: 170, svg: `
+<path d="M40 150 L60 112 L84 126Z" fill="#ff6fa5"/>
+<ellipse cx="114" cy="78" rx="100" ry="66" fill="#ff6fa5" stroke="#fff" stroke-width="7"/>
+<text x="114" y="98" text-anchor="middle" font-family="${JP}" font-weight="800" font-size="58" textLength="150" lengthAdjust="spacingAndGlyphs" fill="#fff">ちゅ♡</text>` },
+  { id: 'kawaii', cat: 'kawaii', w: 240, h: 160, svg: `
+<path d="M190 148 L176 108 L152 122Z" fill="#fff" stroke="#ff8fb8" stroke-width="5" stroke-linejoin="round"/>
+<rect x="10" y="12" width="220" height="110" rx="55" fill="#fff" stroke="#ff8fb8" stroke-width="6"/>
+<text x="120" y="84" text-anchor="middle" font-family="${JP}" font-weight="800" font-size="44" textLength="176" lengthAdjust="spacingAndGlyphs" fill="#ff5fa2">かわいい</text>
+<path d="${starPath(30, 22, 14, 4, 4)}" fill="#ffcf4a"/>` },
+  { id: 'kirakira', cat: 'kawaii', w: 220, h: 140, svg: `
+<text x="110" y="90" text-anchor="middle" font-family="${JP}" font-weight="800" font-size="52" textLength="176" lengthAdjust="spacingAndGlyphs" fill="#fff6b0" stroke="#ffb300" stroke-width="10" paint-order="stroke" stroke-linejoin="round">キラキラ</text>
+<path d="${starPath(20, 30, 18, 4, 4)}" fill="#ffcf4a"/><path d="${starPath(200, 112, 16, 4, 4)}" fill="#ff8fb8"/>` },
+
+  /* ---------- festive ---------- */
+  { id: 'wreath', cat: 'festive', w: 200, h: 210, svg: `
+${Array.from({ length: 20 }, (_, i) => { const a = i / 20 * Math.PI * 2; return `<circle cx="${(100 + Math.cos(a) * 66).toFixed(1)}" cy="${(96 + Math.sin(a) * 66).toFixed(1)}" r="26" fill="${i % 2 ? '#1f9d55' : '#2fbf6b'}"/>`; }).join('')}
+${Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2 + 0.3; return `<circle cx="${(100 + Math.cos(a) * 70).toFixed(1)}" cy="${(96 + Math.sin(a) * 70).toFixed(1)}" r="7" fill="${i % 3 ? '#e8394d' : '#ffcf4a'}"/>`; }).join('')}
+<g transform="translate(52 112) scale(.48)">${bowSVG('#e8394d', '#c92a3e', '#ff8b9a')}</g>` },
+  { id: 'bells', cat: 'festive', w: 200, h: 190, svg: `
+${[[68, -18], [132, 18]].map(([x, r]) => `<g transform="translate(${x} 104) rotate(${r})"><circle cx="0" cy="44" r="11" fill="#d9a520"/>
+<path d="M0 -54 C-32 -54 -38 -12 -42 20 L-54 36 L54 36 L42 20 C38 -12 32 -54 0 -54Z" fill="#ffcf4a" stroke="#e0a516" stroke-width="5" stroke-linejoin="round"/>
+<path d="M-20 -30 C-24 -10 -26 6 -28 18" stroke="#fff3b8" stroke-width="7" fill="none" stroke-linecap="round"/></g>`).join('')}
+<g transform="translate(55 6) scale(.45)">${bowSVG('#e8394d', '#c92a3e', '#ff8b9a')}</g>` },
+  { id: 'stocking', cat: 'festive', w: 150, h: 200, svg: `
+<path d="M40 44 L112 44 L112 124 C112 156 90 182 58 184 C28 186 10 168 12 150 C14 132 28 126 40 118Z" fill="#e8394d" stroke-linejoin="round"/>
+<path d="M12 150 C14 132 28 126 40 120 C46 140 40 168 32 182 C18 178 11 165 12 150Z" fill="#fff" opacity=".9"/>
+<g fill="#fff" opacity=".85"><path d="${starPath(76, 90, 10, 4)}"/><path d="${starPath(92, 130, 8, 3)}"/><circle cx="62" cy="114" r="4"/></g>
+<rect x="30" y="20" width="92" height="36" rx="14" fill="#fff" stroke="#e6e6ee" stroke-width="3"/>
+<path d="M112 26 C130 10 140 24 124 34" stroke="#1f9d55" stroke-width="5" fill="none" stroke-linecap="round"/>` },
+  { id: 'cocoa', cat: 'festive', w: 190, h: 190, svg: `
+<g stroke="#e6e2ea" stroke-width="6" fill="none" stroke-linecap="round"><path d="M62 44 q-10 -12 0 -24 q10 -12 0 -24"/><path d="M92 44 q-10 -12 0 -24 q10 -12 0 -24"/><path d="M122 44 q-10 -12 0 -24 q10 -12 0 -24"/></g>
+<path d="M146 88 C182 88 182 144 146 144" stroke="#ff8fb8" stroke-width="16" fill="none" stroke-linecap="round"/>
+<rect x="30" y="64" width="120" height="112" rx="24" fill="#ffb3cf"/>
+<ellipse cx="90" cy="68" rx="58" ry="14" fill="#8b5a2b"/>
+<g fill="#fff" stroke="#efe6ea" stroke-width="2"><rect x="58" y="54" width="18" height="16" rx="5" transform="rotate(-12 67 62)"/><rect x="84" y="52" width="18" height="16" rx="5" transform="rotate(10 93 60)"/><rect x="108" y="56" width="16" height="14" rx="5"/></g>
+${kface(90, 118, 1.05)}` },
+  { id: 'penguin', cat: 'festive', w: 180, h: 214, svg: `
+<ellipse cx="62" cy="204" rx="20" ry="8" fill="#ff9f43"/><ellipse cx="118" cy="204" rx="20" ry="8" fill="#ff9f43"/>
+<ellipse cx="90" cy="124" rx="72" ry="82" fill="#2f3a56"/>
+<ellipse cx="90" cy="142" rx="50" ry="60" fill="#fff"/>
+<ellipse cx="90" cy="96" rx="50" ry="40" fill="#fff"/>
+${kface(90, 92, 1)}<path d="M82 104 L98 104 L90 114Z" fill="#ff9f43"/>
+<path d="M40 124 Q90 144 140 124 L140 138 Q90 158 40 138Z" fill="#e8394d"/><rect x="112" y="134" width="18" height="40" rx="6" fill="#e8394d"/>
+<path d="M40 56 Q90 -6 140 56Z" fill="#e8394d"/><rect x="34" y="48" width="112" height="20" rx="10" fill="#fff" stroke="#e6e6ee" stroke-width="3"/><circle cx="90" cy="18" r="12" fill="#fff" stroke="#e6e6ee" stroke-width="3"/>` },
+  { id: 'polarbear', cat: 'festive', w: 200, h: 200, svg: `
+<circle cx="50" cy="72" r="22" fill="#fff" stroke="#e1e8ef" stroke-width="4"/><circle cx="150" cy="72" r="22" fill="#fff" stroke="#e1e8ef" stroke-width="4"/>
+<ellipse cx="100" cy="124" rx="80" ry="68" fill="#fff" stroke="#e1e8ef" stroke-width="4"/>
+<ellipse cx="100" cy="146" rx="30" ry="22" fill="#f4ede4"/><ellipse cx="100" cy="136" rx="9" ry="6.5" fill="#3a2a2a"/>
+${kface(100, 114, 1.05, 's')}
+<path d="M56 76 C64 30 110 8 150 30 C166 40 172 56 174 70 L158 66 C152 56 144 50 136 52 C142 60 144 66 146 74Z" fill="#e8394d"/>
+<rect x="48" y="66" width="104" height="22" rx="11" fill="#fff" stroke="#e6e6ee" stroke-width="3"/><circle cx="174" cy="72" r="12" fill="#fff" stroke="#e6e6ee" stroke-width="3"/>` },
+  { id: 'candle', cat: 'festive', w: 120, h: 230, svg: `
+<circle cx="60" cy="48" r="36" fill="rgba(255,207,74,.28)"/>
+<path d="M60 14 C74 36 76 54 60 72 C44 54 46 36 60 14Z" fill="#ffcf4a"/><path d="M60 38 C66 48 66 58 60 66 C54 58 54 48 60 38Z" fill="#ff9f43"/>
+<path d="M60 72 L60 84" stroke="#3a2a2a" stroke-width="3"/>
+<rect x="38" y="84" width="44" height="126" rx="8" fill="#e8394d"/>
+<path d="M38 96 Q38 84 46 84 L74 84 Q82 84 82 96 L82 108 Q76 116 72 106 Q66 124 60 106 Q52 118 48 104 Q42 112 38 104Z" fill="#ff7b8c"/>
+<path d="M30 212 C12 200 22 186 42 196 M90 212 C108 200 98 186 78 196" stroke="#1f9d55" stroke-width="10" fill="none" stroke-linecap="round"/>
+<circle cx="56" cy="210" r="7" fill="#c92a3e"/><circle cx="66" cy="212" r="7" fill="#e8394d"/>` },
+  { id: 'lights', cat: 'festive', w: 300, h: 110, svg: `
+<path d="M0 30 Q50 70 100 30 T200 30 T300 30" stroke="#1f5c3a" stroke-width="5" fill="none"/>
+${[[50, 50, '#e8394d'], [100, 30, '#ffcf4a'], [150, 10, '#3ddc97'], [200, 30, '#4fc3f7'], [250, 50, '#ff6fa5']].map(([x, y, c]) =>
+    `<rect x="${x - 7}" y="${y - 2}" width="14" height="12" rx="3" fill="#2f4f3f"/><ellipse cx="${x}" cy="${y + 30}" rx="13" ry="21" fill="${c}"/><ellipse cx="${x - 4}" cy="${y + 24}" rx="4" ry="7" fill="rgba(255,255,255,.6)"/>`).join('')}` },
+  { id: 'snowglobe', cat: 'festive', w: 180, h: 210, svg: `
+<defs><clipPath id="gl"><circle cx="90" cy="86" r="70"/></clipPath></defs>
+<path d="M38 160 L142 160 L158 202 L22 202Z" fill="#c47a3d"/><rect x="32" y="150" width="116" height="18" rx="7" fill="#e8394d"/>
+<circle cx="90" cy="86" r="70" fill="#d6efff"/>
+<g clip-path="url(#gl)">
+  <ellipse cx="90" cy="150" rx="90" ry="34" fill="#fff"/>
+  <path d="M90 52 L122 118 L58 118Z" fill="#1f9d55"/><rect x="84" y="118" width="12" height="14" fill="#8b5a2b"/>
+  <path d="${starPath(90, 50, 10, 4)}" fill="#ffcf4a"/>
+  <g fill="#fff"><circle cx="40" cy="60" r="4"/><circle cx="130" cy="44" r="4"/><circle cx="60" cy="30" r="3"/><circle cx="140" cy="90" r="3"/><circle cx="36" cy="100" r="3"/><circle cx="112" cy="70" r="3"/></g>
+</g>
+<circle cx="90" cy="86" r="70" fill="none" stroke="#bfe0f7" stroke-width="6"/>
+<path d="M44 58 A54 54 0 0 1 82 28" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" opacity=".8"/>` },
+  { id: 'mistletoe', cat: 'festive', w: 170, h: 200, svg: `
+<path d="M85 0 L85 60" stroke="#e8394d" stroke-width="5"/>
+<g fill="#2fbf6b"><ellipse cx="55" cy="120" rx="18" ry="44" transform="rotate(-40 55 120)"/><ellipse cx="115" cy="120" rx="18" ry="44" transform="rotate(40 115 120)"/></g>
+<g fill="#1f9d55"><ellipse cx="66" cy="150" rx="15" ry="38" transform="rotate(-15 66 150)"/><ellipse cx="104" cy="150" rx="15" ry="38" transform="rotate(15 104 150)"/></g>
+<g fill="#fff" stroke="#dfe8e2" stroke-width="2"><circle cx="78" cy="98" r="11"/><circle cx="94" cy="98" r="11"/><circle cx="86" cy="112" r="11"/></g>
+<g transform="translate(48 40) scale(.38)">${bowSVG('#e8394d', '#c92a3e', '#ff8b9a')}</g>` },
+  { id: 'cookie', cat: 'festive', w: 190, h: 190, svg: `
+<path d="${starPath(95, 100, 90, 46)}" fill="#f3c98b" stroke="#d9a066" stroke-width="6" stroke-linejoin="round"/>
+<path d="${starPath(95, 100, 74, 38)}" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="10 8" stroke-linejoin="round" stroke-linecap="round"/>
+<g fill="#ff6fa5"><circle cx="60" cy="88" r="3"/><circle cx="130" cy="84" r="3"/></g><g fill="#3ddc97"><circle cx="70" cy="140" r="3"/><circle cx="124" cy="140" r="3"/></g>
+${kface(95, 100, 1)}` },
+];
+
+STICKER_DEFS.push(...NEW_STICKERS);
+const KAWAII_IDS = new Set(['blush', 'sparkle', 'heart', 'star', 'snowman']);
+STICKER_DEFS.forEach(d => { d.cat = d.cat || (KAWAII_IDS.has(d.id) ? 'kawaii' : 'festive'); });
+
+const EMOJI_STAMPS = ['🎅', '🤶', '🦌', '⛄', '☃️', '🎄', '🎁', '🔔', '🕯️', '🧦', '🧣', '🧤', '🛷', '⛸️', '🌨️', '❄️',
+  '⭐', '🌟', '✨', '💫', '🎶', '🎉', '🎊', '🍪', '🥛', '☕', '🍫', '🍬', '🍭', '🧁', '🍰', '🎂', '🍓', '🍩', '🥂',
+  '💖', '💕', '💗', '💝', '🫶', '🎀', '👑', '💎', '🌸', '🦄', '🧸', '🐻‍❄️', '🐧', '🐰', '🐱', '🐶', '🐼', '🦊', '🐹',
+  '😻', '🥰', '😍', '😘', '🤩', '🥳', '😜', '😆', '🙈'];
 
 const WORD_STAMPS = [
   { text: 'Merry Xmas!', color: '#e8394d' },

@@ -541,8 +541,8 @@ function buildStamps(sub) {
   const g = $('#stamp-grid');
   g.className = 'stamp-grid' + (sub === 'words' ? ' words' : '');
   $('#words-fonts').classList.toggle('hidden', sub !== 'words');
-  if (sub === 'cute') {
-    g.innerHTML = STICKER_DEFS.map(d => `<button data-id="${d.id}"><img src="${STICKERS[d.id].url}" alt="${d.id}"></button>`).join('');
+  if (sub === 'kawaii' || sub === 'festive') {
+    g.innerHTML = STICKER_DEFS.filter(d => d.cat === sub).map(d => `<button data-id="${d.id}"><img src="${STICKERS[d.id].url}" alt="${d.id}"></button>`).join('');
     $$('button', g).forEach(b => b.onclick = () => addItem({ kind: 'img', id: b.dataset.id }));
   } else if (sub === 'emoji') {
     g.innerHTML = EMOJI_STAMPS.map(e => `<button data-e="${e}">${e}</button>`).join('');
@@ -892,7 +892,7 @@ function enterDecorate() {
     updateThumb(i);
   });
   setTool('pen');
-  buildStamps('cute');
+  buildStamps('kawaii');
   buildFontPickers();
   selectPhoto(0);
   show('screen-decorate');
