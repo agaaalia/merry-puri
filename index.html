@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Playfair+Display:ital,wght@1,700&family=Great+Vibes&family=Mountains+of+Christmas:wght@700&family=Pinyon+Script&family=Cinzel:wght@600&family=Bodoni+Moda:ital,wght@0,800;1,500&family=Oswald:wght@500&family=Homemade+Apple&family=Reenie+Beanie&family=Bagel+Fat+One&family=Silkscreen&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261222b">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -171,19 +171,19 @@
       <div class="tab-body" id="tab-magic">
         <div class="label">Decorate for me ✨</div>
         <p class="magic-note">Describe the look, like <i>"cozy snowy night with reindeer"</i>. Put words in "quotes" to use them as the caption.</p>
-        <input id="magic-input" type="text" maxlength="80" placeholder="kawaii and sparkly ♡" autocomplete="off">
+        <input id="magic-input" type="text" maxlength="80" placeholder="kawaii and sparkly ♡" autocomplete="off" spellcheck="false" enterkeyhint="go">
         <div class="magic-chips" id="magic-chips">
-          <button data-p="kawaii pink and sparkly">🎀 Kawaii</button>
-          <button data-p="cozy cocoa by the fire">☕ Cozy</button>
-          <button data-p="snowy winter wonderland">❄️ Snowy</button>
-          <button data-p="santa and reindeer">🎅 Santa</button>
-          <button data-p="elegant gold and sparkly">✨ Elegant</button>
-          <button data-p="silly party fun">🤪 Silly</button>
-          <button data-p="sweet treats and gingerbread">🍪 Sweets</button>
-          <button data-p="cute animals">🐼 Animals</button>
+          <button type="button" data-p="kawaii pink and sparkly">🎀 Kawaii</button>
+          <button type="button" data-p="cozy cocoa by the fire">☕ Cozy</button>
+          <button type="button" data-p="snowy winter wonderland">❄️ Snowy</button>
+          <button type="button" data-p="santa and reindeer">🎅 Santa</button>
+          <button type="button" data-p="elegant gold and sparkly">✨ Elegant</button>
+          <button type="button" data-p="silly party fun">🤪 Silly</button>
+          <button type="button" data-p="sweet treats and gingerbread">🍪 Sweets</button>
+          <button type="button" data-p="cute animals">🐼 Animals</button>
         </div>
         <label class="magic-all"><input type="checkbox" id="magic-all" checked> Do all my photos</label>
-        <button class="btn btn-wide" id="btn-magic">✨ Decorate for me!</button>
+        <button type="button" class="btn btn-wide" id="btn-magic">✨ Decorate for me!</button>
         <p class="magic-note">Press again for a different look. You can still move, resize or delete anything.</p>
       </div>
 
@@ -215,8 +215,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="stickers.js"></script>
-<script src="frames.js"></script>
-<script src="app.js"></script>
+<script src="stickers.js?v=20261222b"></script>
+<script src="frames.js?v=20261222b"></script>
+<script src="app.js?v=20261222b"></script>
 </body>
 </html>

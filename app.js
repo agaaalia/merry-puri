@@ -1063,6 +1063,13 @@ function magicItems(plan, photoIdx, run) {
 }
 ed.magicRun = 0;
 function magicDecorate() {
+  try { runMagic(); } catch (err) {
+    console.error(err);
+    toast('✨ Magic hit a snag (' + err.message + '). Try Stamps instead, and tell us!', 6000);
+  }
+}
+function runMagic() {
+  if (!state.photos.length) return;
   const prompt = $('#magic-input').value.trim() || 'festive and sparkly';
   const plan = magicPlan(prompt);
   const targets = $('#magic-all').checked ? state.photos.map((_, i) => i) : [ed.idx];
@@ -1078,9 +1085,12 @@ function magicDecorate() {
   ed.selected = null; markDirty();
   toast('✨ Done! Drag anything to move it, or press again for a new look', 4200);
 }
-$('#btn-magic').onclick = magicDecorate;
-$('#magic-input').addEventListener('keydown', e => { if (e.key === 'Enter') magicDecorate(); });
-$$('#magic-chips button').forEach(b => b.onclick = () => { $('#magic-input').value = b.dataset.p; magicDecorate(); });
+$('#btn-magic').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); magicDecorate(); });
+$('#magic-input').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); magicDecorate(); }
+});
+$$('#magic-chips button').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); $('#magic-input').value = b.dataset.p; magicDecorate(); }));
 function renderMusicBtn() { $('#btn-music').textContent = state.music ? '🎵 Music on' : '🎵 Music off'; $('#btn-music').classList.toggle('off', !state.music); }
 $('#btn-music').onclick = () => {
   state.music = !state.music; renderMusicBtn();
