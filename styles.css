@@ -301,7 +301,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #editor.move { cursor: grab; }
 .hint { text-align: center; font-weight: 600; font-size: 15px; color: var(--ink); opacity: .75; }
 .tools { padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.tool-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tool-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .tool-tabs button {
   border: none; background: #fff3f6; border-radius: 14px; padding: 8px 4px; font-size: 22px;
   display: flex; flex-direction: column; align-items: center; font-weight: 700;
@@ -345,11 +345,11 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   aspect-ratio: auto; padding: 10px 4px; font-family: var(--pop); font-size: 15px; line-height: 1.1;
   -webkit-text-stroke: 0; text-shadow: 2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff;
 }
-#text-input {
+#text-input, #magic-input {
   font-family: var(--pop); font-size: 20px; padding: 12px 14px; border-radius: 14px; border: 3px solid var(--pink-line);
   outline: none; color: var(--ink); width: 100%; user-select: text; -webkit-user-select: text;
 }
-#text-input:focus { border-color: var(--pink); }
+#text-input:focus, #magic-input:focus { border-color: var(--pink); }
 .tool-footer { display: flex; gap: 8px; justify-content: space-between; padding-top: 6px; border-top: 2px dashed #fbe3ea; }
 .tool-footer .btn { flex: 1; }
 
@@ -416,3 +416,15 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   padding: 10px 18px; box-shadow: 0 0 0 3px var(--pink-line); color: var(--ink);
 }
 .music-chip.off { opacity: .55; }
+
+/* ---------- Magic decorate ---------- */
+.magic-note { font-size: 13px; opacity: .7; line-height: 1.4; margin: 0; }
+#magic-input { width: 100%; }
+.magic-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.magic-chips button {
+  background: #fff3f7; border: 2px solid #fbd3e1; border-radius: 999px; padding: 6px 11px;
+  font: 600 14px var(--round); color: var(--ink); transition: transform .12s, background .12s;
+}
+.magic-chips button:hover { background: #ffe0ec; transform: translateY(-2px); }
+.magic-all { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+.magic-all input { width: 18px; height: 18px; accent-color: var(--pink); }

@@ -6,7 +6,7 @@
 <title>Merry Puri ☆ Christmas Photo Booth</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Playfair+Display:ital,wght@1,700&family=Great+Vibes&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Playfair+Display:ital,wght@1,700&family=Great+Vibes&family=Mountains+of+Christmas:wght@700&family=Pinyon+Script&family=Cinzel:wght@600&family=Bodoni+Moda:ital,wght@0,800;1,500&family=Oswald:wght@500&family=Homemade+Apple&family=Reenie+Beanie&family=Bagel+Fat+One&family=Silkscreen&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -50,6 +50,10 @@
 
     <div class="step-title"><span class="step-num">2</span> Pick a frame <small>フレーム</small></div>
     <div class="theme-options" id="theme-options">
+      <button class="theme-card" data-theme="luxe"><div class="swatch theme-luxe"></div><b>Luxe Velvet</b></button>
+      <button class="theme-card" data-theme="edit"><div class="swatch theme-edit"></div><b>Editorial</b></button>
+      <button class="theme-card" data-theme="pola"><div class="swatch theme-pola"></div><b>Film Polaroid</b></button>
+      <button class="theme-card" data-theme="y2k"><div class="swatch theme-y2k"></div><b>Y2K Chrome</b></button>
       <button class="theme-card selected" data-theme="candy"><div class="swatch theme-candy"></div><b>Candy Cane</b></button>
       <button class="theme-card" data-theme="night"><div class="swatch theme-night"></div><b>Snowy Night</b></button>
       <button class="theme-card" data-theme="ginger"><div class="swatch theme-ginger"></div><b>Gingerbread</b></button>
@@ -125,6 +129,7 @@
         <button data-tab="pen" class="active">✏️<span>Pen</span></button>
         <button data-tab="stamp">🎀<span>Stamps</span></button>
         <button data-tab="text">🔤<span>Text</span></button>
+        <button data-tab="magic">✨<span>Magic</span></button>
       </div>
 
       <div class="tab-body active" id="tab-pen">
@@ -163,6 +168,25 @@
         <button class="btn btn-wide" id="btn-add-text">Add text ＋</button>
       </div>
 
+      <div class="tab-body" id="tab-magic">
+        <div class="label">Decorate for me ✨</div>
+        <p class="magic-note">Describe the look, like <i>"cozy snowy night with reindeer"</i>. Put words in "quotes" to use them as the caption.</p>
+        <input id="magic-input" type="text" maxlength="80" placeholder="kawaii and sparkly ♡" autocomplete="off">
+        <div class="magic-chips" id="magic-chips">
+          <button data-p="kawaii pink and sparkly">🎀 Kawaii</button>
+          <button data-p="cozy cocoa by the fire">☕ Cozy</button>
+          <button data-p="snowy winter wonderland">❄️ Snowy</button>
+          <button data-p="santa and reindeer">🎅 Santa</button>
+          <button data-p="elegant gold and sparkly">✨ Elegant</button>
+          <button data-p="silly party fun">🤪 Silly</button>
+          <button data-p="sweet treats and gingerbread">🍪 Sweets</button>
+          <button data-p="cute animals">🐼 Animals</button>
+        </div>
+        <label class="magic-all"><input type="checkbox" id="magic-all" checked> Do all my photos</label>
+        <button class="btn btn-wide" id="btn-magic">✨ Decorate for me!</button>
+        <p class="magic-note">Press again for a different look. You can still move, resize or delete anything.</p>
+      </div>
+
       <div class="tool-footer">
         <button class="btn btn-ghost btn-sm" id="btn-undo">↶ Undo</button>
         <button class="btn btn-ghost btn-sm" id="btn-clear">🗑 Clear</button>
@@ -192,6 +216,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="stickers.js"></script>
+<script src="frames.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

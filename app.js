@@ -17,12 +17,13 @@ const STYLES = {
   laptop: { counts: [1, 2, 3], def: 3 },
 };
 const PAD = 22; // white photo border
-function layoutSpec(style, n) {
+function layoutSpec(style, n, T = null) {
   if (style === 'grid' || style === 'vstrip' || style === 'hstrip') {
     const cols = style === 'vstrip' ? 1 : style === 'hstrip' ? n : ({ 1: 1, 2: 2, 4: 2, 6: 2 })[n];
     const rows = Math.ceil(n / cols);
     const cw = 960, ch = 720, GAP = 46;
-    const M = style === 'vstrip' ? 112 : 84, TOP = style === 'hstrip' ? 116 : 90, FOOT = style === 'hstrip' ? 250 : 200;
+    const M = style === 'vstrip' ? 112 : 84;
+    const TOP = (style === 'hstrip' ? 116 : 90) + (T?.top || 0), FOOT = (style === 'hstrip' ? 250 : 200) + (T?.foot || 0);
     const W = M * 2 + cols * (cw + PAD * 2) + (cols - 1) * GAP;
     const H = TOP + rows * (ch + PAD * 2) + (rows - 1) * GAP + FOOT;
     const cells = Array.from({ length: n }, (_, i) => ({
@@ -34,6 +35,9 @@ function layoutSpec(style, n) {
   const W = phone ? 1440 : 2560, H = phone ? 2560 : 1440;
   // phone: keep the top ~30% clear for the lockscreen clock
   const R = phone ? { x: 90, y: 780, w: 1260, h: 1480 } : { x: 110, y: 110, w: 2340, h: 1080 };
+  if (!phone && T?.mast) { R.y += 250; R.h -= 250; }   // room for a magazine masthead
+  if (!phone && T?.modern && !T.mast) { R.h -= 120; }   // a little more footer room
+  if (phone && T?.modern && !T.mast) { R.h -= 220; }
   const aspect = phone ? (n === 1 ? 3 / 4 : 16 / 9) : (n === 1 ? 16 / 9 : n === 2 ? 4 / 3 : 3 / 4);
   const cols = phone ? 1 : n, rows = phone ? n : 1, GAP = 50;
   const maxW = (R.w - (cols - 1) * GAP) / cols - PAD * 2, maxH = (R.h - (rows - 1) * GAP) / rows - PAD * 2;
@@ -474,7 +478,7 @@ $('#btn-cam-retry').onclick = startCam;
 
 function enterShoot() {
   state.photos = [];
-  const spec = layoutSpec(state.style, state.count);
+  const spec = layoutSpec(state.style, state.count, THEMES[state.theme]);
   CW = spec.cw; CH = spec.ch;
   $('.cam-inner').style.setProperty('--ar', CW / CH);
   $('#tray').style.setProperty('--ar', CW / CH);
@@ -620,6 +624,7 @@ const HINTS = {
   pen: 'Draw on your photo! ✏️  (Ctrl/⌘+Z to undo)',
   stamp: 'Click a stamp to add it · drag to move · pull the pink ↻ to resize & spin · × to remove',
   text: 'Type a message and press "Add text" · then drag it where you like',
+  magic: 'Describe the look you want and I\'ll decorate for you ✨  Everything stays movable.',
 };
 function setTool(t) {
   ed.tool = t;
@@ -996,6 +1001,86 @@ function enterDecorate() {
   music.start();
 }
 $('#btn-done').onclick = () => finish();
+
+/* ---- ✨ Decorate for me: turns a short description into stickers, emoji and a caption.
+   Runs entirely in the browser; nothing is sent anywhere. ---- */
+const MOODS = [
+  { kw: ['kawaii', 'cute', 'pink', 'girly', 'pastel', 'adorable', 'purikura', 'kitty', 'bunny', 'sweet'], st: ['bowpink', 'blush', 'heart', 'sparkle', 'kawaii', 'chu', 'sakura', 'bowlilac'], em: ['🎀', '💕', '🌸', '✨', '🐰', '💗'], words: ['Kawaii♡', 'メリクリ☆', 'So cute ♡'], font: 'gal', color: '#ff5fa2' },
+  { kw: ['snow', 'winter', 'frost', 'cold', 'ice', 'icy', 'blizzard', 'white christmas'], st: ['snowflake', 'snowman', 'penguin', 'polarbear', 'snowglobe', 'mitten', 'snowflake'], em: ['❄️', '⛄', '🧤', '🌨️'], words: ['Let it snow!', 'Snow Day ❄', 'Winter Wonderland'], font: 'festive', color: '#3b5bdb' },
+  { kw: ['reindeer', 'rudolph', 'deer', 'antler'], st: ['reindeer', 'reindeer', 'snowflake', 'star'], em: ['🦌', '❤️', '⭐'], words: ['Rudolph Crew', 'Oh deer!'], font: 'festive', color: '#a0582a' },
+  { kw: ['santa', 'claus', 'ho ho', 'elf', 'elves', 'north pole', 'sleigh'], st: ['santa', 'present', 'bells', 'santa', 'candy'], em: ['🎅', '🛷', '🎁', '🔔'], words: ['HO HO HO', "Santa's Fav ☆", 'Nice List ✓'], font: 'pop', color: '#e8394d' },
+  { kw: ['cozy', 'cosy', 'warm', 'cocoa', 'hot chocolate', 'fireplace', 'home', 'hygge', 'blanket', 'candle', 'sweater', 'pajama', 'pyjama'], st: ['cocoa', 'candle', 'cookie', 'stocking', 'lights', 'mitten'], em: ['☕', '🕯️', '🧦', '🍪', '🧣'], words: ['So Cozy', 'Home for Xmas', 'Cocoa & Cuddles'], font: 'script', color: '#8d5a3b' },
+  { kw: ['sparkl', 'glitter', 'shiny', 'shine', 'bling', 'glam', 'glow', 'kira', 'magic', 'twinkl', 'bright', 'star'], st: ['sparkle', 'star', 'kirakira', 'sparkle', 'star'], em: ['✨', '🌟', '💫', '⭐'], words: ['Merry & Bright', 'Sparkle Season', 'キラキラ☆'], font: 'serif', color: '#f0a818' },
+  { kw: ['elegant', 'classy', 'gold', 'luxe', 'luxury', 'fancy', 'classic', 'vintage', 'chic', 'formal'], st: ['bells', 'holly', 'ornament', 'wreath', 'star', 'candle'], em: ['🔔', '✨', '🕯️'], words: ['Noël', 'Merry Christmas', 'Joy'], font: 'script', color: '#b8862f' },
+  { kw: ['treat', 'food', 'cake', 'cookie', 'candy', 'dessert', 'snack', 'yum', 'gingerbread', 'sugar', 'baking'], st: ['shortcake', 'cookie', 'candy', 'ginger', 'dango', 'ginger'], em: ['🍰', '🍪', '🍬', '🍭', '🧁'], words: ['Sweet Xmas', 'Yum!', 'Sugar Rush'], font: 'pop', color: '#e8394d' },
+  { kw: ['tree', 'present', 'gift', 'ornament', 'wreath', 'festive', 'traditional', 'red', 'green', 'holly', 'jolly'], st: ['tree', 'present', 'ornament', 'wreath', 'holly', 'bells', 'candy'], em: ['🎄', '🎁', '🔔'], words: ['Merry Xmas!', 'Holly Jolly', 'Merry & Bright'], font: 'festive', color: '#1f9d55' },
+  { kw: ['animal', 'pet', 'puppy', 'dog', 'cat', 'panda', 'penguin', 'bear', 'shiba'], st: ['shiba', 'neko', 'panda', 'penguin', 'polarbear'], em: ['🐶', '🐱', '🐼', '🐧', '🐻'], words: ['Furry Xmas', 'Paw-some!'], font: 'pop', color: '#8d5a3b' },
+  { kw: ['love', 'heart', 'couple', 'romantic', 'family', 'together', 'hug', 'kiss', 'mistletoe'], st: ['heart', 'chu', 'mistletoe', 'blush', 'heart', 'bowpink'], em: ['💕', '💖', '🥰', '💋'], words: ['Family ♡', 'LOVE ♡', 'Under the mistletoe'], font: 'script', color: '#e8394d' },
+  { kw: ['silly', 'funny', 'goofy', 'crazy', 'fun', 'party', 'lol', 'chaos', 'wild'], st: ['heartglasses', 'candy', 'present', 'star'], em: ['🤪', '🥳', '🎉', '😜', '🤣'], words: ['Best Xmas Ever', 'さいこう!', 'Party Time!'], font: 'pop', color: '#9b5de5' },
+];
+const MAGIC_COLORS = { pink: '#ff5fa2', red: '#e8394d', gold: '#f0a818', green: '#1f9d55', blue: '#3b5bdb', purple: '#9b5de5', white: '#ffffff', brown: '#8d5a3b' };
+function magicPlan(prompt) {
+  const t = ' ' + prompt.toLowerCase() + ' ';
+  const hit = k => new RegExp('(^|[^a-z])' + k.replace(/ /g, '\\s+')).test(t);
+  let moods = MOODS.map(m => ({ m, score: m.kw.filter(hit).length })).filter(x => x.score).sort((a, b) => b.score - a.score).map(x => x.m);
+  if (!moods.length) moods = [MOODS[8], MOODS[5]]; // a classic festive mix
+  const main = moods[0];
+  const st = [...main.st, ...moods.flatMap(m => m.st)], em = [...main.em, ...moods.flatMap(m => m.em)];
+  const quoted = prompt.match(/["“”]([^"“”]{1,30})["“”]/);
+  const noText = /\bno (text|words|caption)/.test(t);
+  const color = Object.entries(MAGIC_COLORS).find(([k]) => hit(k + '\\b'))?.[1] || main.color;
+  return { st, em, words: quoted ? [quoted[1]] : moods.flatMap(m => m.words), noText, font: main.font, color };
+}
+function magicItems(plan, photoIdx, run) {
+  const r = rng(run * 7919 + photoIdx * 104729 + 3), pick = a => a[Math.floor(r() * a.length)];
+  const items = [], used = new Set();
+  const capTop = photoIdx % 2 === 1;
+  const place = (it, nx, ny, px) => {
+    const sz = itemSize(it);
+    it.s = px / Math.max(sz.w, sz.h);
+    it.x = (nx + (r() - 0.5) * 0.04) * CW; it.y = (ny + (r() - 0.5) * 0.04) * CH;
+    it.r = (r() - 0.5) * 0.5; it.magic = true;
+    items.push(it);
+  };
+  const fresh = pool => { for (let k = 0; k < 8; k++) { const v = pick(pool); if (!used.has(v)) { used.add(v); return v; } } return pick(pool); };
+  // big stickers in the corners, away from faces
+  const big = [[0.11, 0.16], [0.89, 0.16], [0.1, 0.84], [0.9, 0.84]].sort(() => r() - 0.5).slice(0, 3 + (r() < 0.5 ? 1 : 0));
+  big.forEach(([x, y]) => place({ kind: 'img', id: fresh(plan.st) }, x, y, CH * (0.22 + r() * 0.07)));
+  // small emoji / sparkles along the edges
+  const small = capTop ? [[0.05, 0.5], [0.95, 0.47], [0.3, 0.93], [0.7, 0.94]] : [[0.33, 0.07], [0.67, 0.06], [0.05, 0.5], [0.95, 0.47]];
+  small.forEach(([x, y], k) => {
+    if (r() < 0.2) return;
+    const it = k % 2 || !plan.em.length ? { kind: 'img', id: pick(['sparkle', 'star', 'sparkle', fresh(plan.st)]) } : { kind: 'emoji', ch: fresh(plan.em) };
+    place(it, x, y, CH * (0.1 + r() * 0.05));
+  });
+  if (!plan.noText) {
+    const it = { kind: 'text', text: plan.words[photoIdx % plan.words.length], color: plan.color, size: 76, font: plan.font, magic: true };
+    const sz = itemSize(it);
+    it.s = Math.min(1.25, (CW * 0.58) / sz.w); it.x = CW / 2; it.y = (capTop ? 0.12 : 0.87) * CH; it.r = (r() - 0.5) * 0.12;
+    items.push(it);
+  }
+  return items;
+}
+ed.magicRun = 0;
+function magicDecorate() {
+  const prompt = $('#magic-input').value.trim() || 'festive and sparkly';
+  const plan = magicPlan(prompt);
+  const targets = $('#magic-all').checked ? state.photos.map((_, i) => i) : [ed.idx];
+  ed.magicRun++;
+  targets.forEach(i => {
+    const ph = state.photos[i];
+    const old = new Set(ph.items.filter(it => it.magic));
+    ph.items = ph.items.filter(it => !old.has(it));
+    ph.history = ph.history.filter(h => !(h.t === 'item' && old.has(h.item)));
+    magicItems(plan, i, ed.magicRun).forEach(it => { ph.items.push(it); ph.history.push({ t: 'item', item: it }); });
+    updateThumb(i);
+  });
+  ed.selected = null; markDirty();
+  toast('✨ Done! Drag anything to move it, or press again for a new look', 4200);
+}
+$('#btn-magic').onclick = magicDecorate;
+$('#magic-input').addEventListener('keydown', e => { if (e.key === 'Enter') magicDecorate(); });
+$$('#magic-chips button').forEach(b => b.onclick = () => { $('#magic-input').value = b.dataset.p; magicDecorate(); });
 function renderMusicBtn() { $('#btn-music').textContent = state.music ? '🎵 Music on' : '🎵 Music off'; $('#btn-music').classList.toggle('off', !state.music); }
 $('#btn-music').onclick = () => {
   state.music = !state.music; renderMusicBtn();
@@ -1008,6 +1093,7 @@ $('#btn-music').onclick = () => {
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 const THEMES = {
+  ...MODERN_THEMES,
   candy: {
     decos: ['candy', 'bow', 'heart', 'hat'], ink: '#e8394d',
     paint(ctx, W, H) {
@@ -1143,14 +1229,15 @@ function drawFilmHoles(ctx, s) {
 }
 
 function buildComposite() {
-  const s = layoutSpec(state.style, state.count);
   const T = THEMES[state.theme];
+  const s = layoutSpec(state.style, state.count, T);
   const { W, H } = s, cw = s.cw + PAD * 2, ch = s.ch + PAD * 2;
   const c = mk(W, H), ctx = c.getContext('2d');
   T.paint(ctx, W, H);
-  drawFilmHoles(ctx, s);
+  if (!T.modern) drawFilmHoles(ctx, s);
 
   state.photos.forEach((ph, i) => {
+    if (T.drawPhoto) { T.drawPhoto(ctx, photoCanvas(ph), s.cells[i], s, i); return; }
     const { x, y } = s.cells[i];
     const tilt = s.film ? 0 : (i % 2 ? 1 : -1) * 0.008;
     ctx.save();
@@ -1162,6 +1249,8 @@ function buildComposite() {
     ctx.drawImage(photoCanvas(ph), PAD, PAD);
     ctx.restore();
   });
+
+  if (T.finish) { T.finish(ctx, s); return c; }
 
   // corner decorations
   const [d1, d2, d3, d4] = T.decos;
@@ -1201,7 +1290,8 @@ async function finish() {
   $('#include-singles').checked = false;
   show('screen-final');
   sfx.chime();
-  try { await Promise.race([document.fonts.load('80px "Mochiy Pop One"'), sleep(2500)]); } catch (e) { }
+  const fontsWanted = ['80px "Mochiy Pop One"', ...(THEMES[state.theme].fonts || [])];
+  try { await Promise.race([Promise.all(fontsWanted.map(f => document.fonts.load(f))), sleep(4000)]); } catch (e) { }
   await sleep(600);
   const comp = buildComposite();
   const name = `christmas-photos_${stamp()}`;
@@ -1261,9 +1351,10 @@ $('#btn-restart').onclick = () => {
 Promise.all([stickersReady, document.fonts?.ready]).then(() => markDirty());
 
 /* Theme swatches & camera frame use the same artwork as the printed frame */
-stickersReady.then(() => {
+const modernFonts = Object.values(MODERN_THEMES).flatMap(T => T.fonts).map(f => document.fonts.load(f).catch(() => { }));
+Promise.all([stickersReady, Promise.race([Promise.all(modernFonts), sleep(4000)])]).then(() => {
   const css = Object.entries(THEMES).map(([k, T]) => {
-    const c = mk(600, 450); T.paint(c.getContext('2d'), 600, 450);
+    const c = mk(600, 450); (T.swatch ? T.swatch.bind(T) : T.paint)(c.getContext('2d'), 600, 450);
     return `.theme-${k}{background:url(${c.toDataURL('image/jpeg', 0.85)}) center / cover !important}`;
   }).join('\n');
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
