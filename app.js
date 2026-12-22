@@ -116,78 +116,174 @@ const sfx = {
 };
 
 /* ============================================================
-   Background music for decorating: soft music-box carols
+   Background music for decorating: upbeat rockabilly-style
+   arrangements of public-domain carols (swing beat, sleigh bells,
+   walking boogie bass, piano stabs, bright lead)
    ============================================================ */
 const music = (() => {
-  const freq = n => {
-    const m = n.match(/^([A-G])(#|b)?(\d)$/);
-    const semi = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
-    return 440 * Math.pow(2, ((+m[3] + 1) * 12 + semi - 69) / 12);
+  const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const midi = n => { const m = n.match(/^([A-G])(#|b)?(\d)$/); return (+m[3] + 1) * 12 + SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const parse = s => s.trim().split(/\s+/).map(t => { const [n, d] = t.split(':'); return { m: n === 'R' ? null : midi(n), d: +d }; });
+  const chordOf = name => {
+    const m = name.match(/^([A-G])(#|b)?(m)?(7)?$/);
+    return { root: SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0), third: m[3] ? 3 : 4, sev: !!m[4] };
   };
-  const parse = s => s.trim().split(/\s+/).map(t => { const [n, d] = t.split(':'); return { f: n === 'R' ? 0 : freq(n), d: +d }; });
+
   const SONGS = [
-    { bpm: 116, notes: parse(`
-      E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
-      F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2
-      E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
-      F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 G4:1 G4:1 F4:1 D4:1 C4:4`) },
-    { bpm: 104, notes: parse(`
-      G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2
-      G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2
-      D4:1.5 E4:0.5 F4:1 D4:1 E4:1.5 F4:0.5 G4:1 D4:1 E4:0.5 F#4:0.5 G4:1 A4:0.5 B4:0.5 C5:1 B4:1 A4:1 G4:2
-      G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:0.5 A4:0.5 A4:0.5 A4:0.5 G4:1.5 F4:0.5 E4:1 D4:1 C4:2`) },
-    { bpm: 126, notes: parse(`
-      D4:1 G4:1 G4:0.5 A4:0.5 G4:0.5 F#4:0.5 E4:1 E4:1 E4:1 A4:1 A4:0.5 B4:0.5 A4:0.5 G4:0.5 F#4:1 D4:1 D4:1
-      B4:1 B4:0.5 C5:0.5 B4:0.5 A4:0.5 G4:1 E4:1 D4:0.5 D4:0.5 E4:1 A4:1 F#4:1 G4:2 R:1
-      D4:1 G4:1 G4:1 G4:1 F#4:2 F#4:1 G4:1 F#4:1 E4:1 D4:2 A4:1 B4:1 A4:0.5 A4:0.5 G4:0.5 G4:0.5
-      D5:1 D4:1 D4:0.5 D4:0.5 E4:1 A4:1 F#4:1 G4:3`) },
-    { bpm: 92, notes: parse(`
-      G4:1.5 A4:0.5 G4:1 E4:3 G4:1.5 A4:0.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3
-      A4:2 A4:1 C5:1.5 B4:0.5 A4:1 G4:1.5 A4:0.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:0.5 A4:1 G4:1.5 A4:0.5 G4:1 E4:3
-      D5:2 D5:1 F5:1.5 D5:0.5 B4:1 C5:3 E5:3 C5:1.5 G4:0.5 E4:1 G4:1.5 F4:0.5 D4:1 C4:4`) },
+    { // Jingle Bells (verse + chorus)
+      bpm: 158, swing: 0.14, oct: 0,
+      bars: 'C C C F F G G C C C C F F G G C  C C C C F C D7 G C C C C F C G C',
+      mel: `G4:1 E5:1 D5:1 C5:1 G4:3 G4:0.5 G4:0.5 G4:1 E5:1 D5:1 C5:1 A4:4
+            A4:1 F5:1 E5:1 D5:1 B4:4 G5:1 G5:1 F5:1 D5:1 E5:4
+            G4:1 E5:1 D5:1 C5:1 G4:3 G4:0.5 G4:0.5 G4:1 E5:1 D5:1 C5:1 A4:4
+            A4:1 F5:1 E5:1 D5:1 G5:1 G5:1 G5:1 G5:1 A5:1 G5:1 F5:1 D5:1 C5:2 G5:2
+            E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:0.5 E5:4
+            F5:1 F5:1 F5:1.5 F5:0.5 F5:1 E5:1 E5:1 E5:0.5 E5:0.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2
+            E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:0.5 E5:4
+            F5:1 F5:1 F5:1.5 F5:0.5 F5:1 E5:1 E5:1 E5:0.5 E5:0.5 G5:1 G5:1 F5:1 D5:1 C5:4`,
+    },
+    { // Deck the Halls
+      bpm: 150, swing: 0.12, oct: 1,
+      bars: 'C C G C C C G C G C D7 G C C F C',
+      mel: `G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2
+            G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2
+            D4:1.5 E4:0.5 F4:1 D4:1 E4:1.5 F4:0.5 G4:1 D4:1 E4:0.5 F#4:0.5 G4:1 A4:0.5 B4:0.5 C5:1 B4:1 A4:1 G4:2
+            G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:0.5 A4:0.5 A4:0.5 A4:0.5 G4:1.5 F4:0.5 E4:1 D4:1 C4:2`,
+    },
+    { // Good King Wenceslas
+      bpm: 154, swing: 0.1, oct: 1,
+      bars: 'G G D G G G D G G G D G G D G C G',
+      mel: `G4:1 G4:1 G4:1 A4:1 G4:1 G4:1 D4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2
+            G4:1 G4:1 G4:1 A4:1 G4:1 G4:1 D4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2
+            D5:1 C5:1 B4:1 A4:1 B4:1 A4:1 G4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2
+            D4:1 D4:1 E4:1 F#4:1 G4:1 G4:1 A4:2 D5:1 C5:1 B4:1 A4:1 G4:2 C5:2 G4:4`,
+    },
   ];
-  let out, timer, playing = false, songI = 0, noteI = 0, nextT = 0;
-  function voice(f, t, len) {
-    const a = ac(), ring = Math.max(0.7, len * 1.8);
-    [[1, 0.5, 'sine'], [2, 0.16, 'sine'], [3.01, 0.04, 'triangle']].forEach(([mul, vol, type]) => {
-      const o = a.createOscillator(), g = a.createGain();
-      o.type = type; o.frequency.value = f * mul;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + ring);
-      o.connect(g).connect(out); o.start(t); o.stop(t + ring + 0.05);
-    });
+
+  // turn each song into a list of timed events (in beats)
+  SONGS.forEach(song => {
+    const ev = [], INTRO = 4;
+    const sw = t => (Math.abs((t % 1) - 0.5) < 1e-6 ? t + song.swing : t);
+    let t = INTRO;
+    for (const n of parse(song.mel)) {
+      if (n.m != null) ev.push({ t: sw(t), k: 'lead', m: n.m + 12 * song.oct, d: n.d });
+      t += n.d;
+    }
+    const chords = song.bars.trim().split(/\s+/);
+    const nb = chords.length + 1; // + intro bar
+    for (let b = 0; b < nb; b++) {
+      const c = chordOf(chords[Math.max(0, b - 1)]), bt = b * 4;
+      const low = c.root >= 7 ? c.root - 12 : c.root;
+      [0, c.third, 7, 9].forEach((iv, i) => ev.push({ t: bt + i, k: 'bass', m: 36 + low + iv }));
+      if (b > 0) {
+        const notes = [0, c.third, 7].concat(c.sev ? [10] : []).map(iv => 55 + low + iv);
+        [1, 3].forEach(i => ev.push({ t: bt + i, k: 'chord', ms: notes }));
+        ev.push({ t: sw(bt + 2.5), k: 'chord', ms: notes, soft: true });
+      }
+      [0, 2].forEach(i => ev.push({ t: bt + i, k: 'kick' }));
+      [1, 3].forEach(i => ev.push({ t: bt + i, k: 'snare' }));
+      for (let e = 0; e < 4; e += 0.5) ev.push({ t: sw(bt + e), k: 'bells', off: e % 1 !== 0 });
+    }
+    ev.sort((x, y) => x.t - y.t);
+    song.ev = ev; song.len = Math.max(t, nb * 4) + 2;
+  });
+
+  let out, echo, noise, timer, playing = false, songI = 0, idx = 0, songT0 = 0;
+
+  function env(g, t, peak, decay, a = 0.005, hold = false) {
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a);
+    if (hold && decay > 0.15) { // sustain like an organ/bass, then release
+      g.gain.linearRampToValueAtTime(peak * 0.7, t + 0.06);
+      g.gain.linearRampToValueAtTime(peak * 0.55, t + decay - 0.06);
+    }
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  }
+  function osc(type, f, t, dur, peak, dest, decay, hold = false) {
+    const a = ac(), o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = f; env(g, t, peak, decay ?? dur, 0.005, hold);
+    o.connect(g).connect(dest); o.start(t); o.stop(t + (decay ?? dur) + 0.05);
+  }
+  function noiseHit(t, type, freq, peak, decay) {
+    const a = ac(), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = noise; f.type = type; f.frequency.value = freq; env(g, t, peak, decay, 0.002);
+    s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 0.5); s.stop(t + decay + 0.05);
+  }
+  function play(e, t, spb) {
+    const a = ac();
+    switch (e.k) {
+      case 'lead': {
+        const len = Math.max(0.18, e.d * spb * 0.9);
+        const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.connect(out); lp.connect(echo);
+        osc('square', hz(e.m), t, len, 0.06, lp, len + 0.1, true);
+        osc('triangle', hz(e.m), t, len, 0.15, lp, len + 0.12, true);
+        osc('sine', hz(e.m + 12), t, 0.3, 0.07, out, 0.35); // glockenspiel sparkle
+        break;
+      }
+      case 'bass': {
+        const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.connect(out);
+        osc('triangle', hz(e.m), t, spb * 0.9, 0.42, lp, spb * 0.9, true);
+        osc('square', hz(e.m), t, spb * 0.6, 0.06, lp, spb * 0.6, true);
+        break;
+      }
+      case 'chord': {
+        const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(out);
+        e.ms.forEach(m => osc('triangle', hz(m), t, 0.22, e.soft ? 0.035 : 0.06, lp));
+        break;
+      }
+      case 'kick': {
+        const o = a.createOscillator(), g = a.createGain();
+        o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+        env(g, t, 0.45, 0.22, 0.002); o.connect(g).connect(out); o.start(t); o.stop(t + 0.25);
+        break;
+      }
+      case 'snare':
+        noiseHit(t, 'bandpass', 1900, 0.32, 0.14);
+        osc('triangle', 185, t, 0.07, 0.12, out);
+        break;
+      case 'bells': // sleigh bells
+        noiseHit(t, 'highpass', 7000, e.off ? 0.06 : 0.09, 0.07);
+        break;
+    }
   }
   function schedule() {
     const a = ac();
-    while (nextT < a.currentTime + 0.5) {
+    for (;;) {
       const song = SONGS[songI], spb = 60 / song.bpm;
-      if (noteI >= song.notes.length) { songI = (songI + 1) % SONGS.length; noteI = 0; nextT += spb * 3; continue; }
-      const n = song.notes[noteI++];
-      if (n.f) voice(n.f * 2, nextT, n.d * spb);
-      nextT += n.d * spb;
+      if (idx >= song.ev.length) {
+        if (a.currentTime + 0.5 < songT0 + song.len * spb) return;
+        songT0 += song.len * spb; songI = (songI + 1) % SONGS.length; idx = 0; continue;
+      }
+      const e = song.ev[idx], t = songT0 + e.t * spb;
+      if (t > a.currentTime + 0.5) return;
+      if (t >= a.currentTime - 0.05) play(e, t, spb);
+      idx++;
     }
   }
   function setup() {
     const a = ac();
-    out = a.createGain(); out.gain.value = 0;
-    const delay = a.createDelay(), fb = a.createGain(), wet = a.createGain();
-    delay.delayTime.value = 0.3; fb.gain.value = 0.3; wet.gain.value = 0.3;
-    out.connect(a.destination); out.connect(delay); delay.connect(fb).connect(delay); delay.connect(wet).connect(a.destination);
+    out = a.createGain(); out.gain.value = 0; out.connect(a.destination);
+    echo = a.createDelay(); echo.delayTime.value = 0.21;
+    const fb = a.createGain(), wet = a.createGain(); fb.gain.value = 0.22; wet.gain.value = 0.25;
+    echo.connect(fb).connect(echo); echo.connect(wet).connect(out);
+    noise = a.createBuffer(1, a.sampleRate, a.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   return {
     start() {
       if (playing || state.muted || !state.music) return;
       const a = ac(); if (!out) setup();
       out.gain.cancelScheduledValues(a.currentTime);
-      out.gain.setValueAtTime(out.gain.value, a.currentTime); out.gain.linearRampToValueAtTime(0.12, a.currentTime + 2);
-      playing = true; nextT = a.currentTime + 0.4; schedule(); timer = setInterval(schedule, 120);
+      out.gain.setValueAtTime(out.gain.value, a.currentTime); out.gain.linearRampToValueAtTime(0.5, a.currentTime + 1);
+      playing = true; idx = 0; songT0 = a.currentTime + 0.3; schedule(); timer = setInterval(schedule, 100);
     },
     stop() {
       if (!playing) return;
       playing = false; clearInterval(timer);
+      songI = (songI + 1) % SONGS.length; // next time, start on a different song
       const a = ac();
       out.gain.cancelScheduledValues(a.currentTime);
-      out.gain.setValueAtTime(out.gain.value, a.currentTime); out.gain.linearRampToValueAtTime(0, a.currentTime + 1);
+      out.gain.setValueAtTime(out.gain.value, a.currentTime); out.gain.linearRampToValueAtTime(0, a.currentTime + 0.8);
     },
   };
 })();

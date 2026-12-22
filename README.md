@@ -2,7 +2,7 @@
 
 A cute, Japanese purikura-style Christmas photo booth that runs in the browser on a laptop.
 
-**Flow:** animated title → pick a layout (grid, vertical or horizontal film strip, 📱 9:16 phone lockscreen, 💻 16:9 laptop lockscreen), how many photos, and a frame → 3-second self-timer for each shot → decorate to soft music-box carols (pens, stamps, text in 5 font styles) → send to phone (share sheet / AirDrop) or download.
+**Flow:** animated title → pick a layout (grid, vertical or horizontal film strip, 📱 9:16 phone lockscreen, 💻 16:9 laptop lockscreen), how many photos, and a frame → 3-second self-timer for each shot → decorate to upbeat rockabilly-style carols (pens, stamps, text in 5 font styles) → send to phone (share sheet / AirDrop) or download.
 
 ## Run it
 The webcam only works on an `https://` page (or `localhost`), so host it with GitHub Pages:
