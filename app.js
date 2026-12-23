@@ -104,9 +104,11 @@ function tone(freq, dur, type = 'sine', vol = 0.18, when = 0) {
   } catch (e) { /* audio is optional */ }
 }
 const decorating = () => document.getElementById('screen-decorate')?.classList.contains('active');
+const inSetup = () => document.getElementById('screen-setup')?.classList.contains('active');
+const musicScreen = () => decorating() || inSetup();
 const sfx = {
-  pop() { if (decorating()) return; tone(660, 0.12, 'triangle', 0.15); tone(990, 0.1, 'triangle', 0.1, 0.05); },
-  tick() { if (decorating()) return; tone(1200, 0.05, 'triangle', 0.08); },
+  pop() { if (musicScreen()) return; tone(660, 0.12, 'triangle', 0.15); tone(990, 0.1, 'triangle', 0.1, 0.05); },
+  tick() { if (musicScreen()) return; tone(1200, 0.05, 'triangle', 0.08); },
   beep() { tone(880, 0.16, 'square', 0.07); },
   chime() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.45, 'sine', 0.12, i * 0.08)); },
   jingle() {
@@ -378,11 +380,14 @@ const confetti = (function () {
 $('#btn-mute').onclick = () => {
   state.muted = !state.muted;
   $('#btn-mute').textContent = state.muted ? '🔇' : '🔊';
-  if (state.muted) music.stop(); else if (decorating()) music.start();
+  if (state.muted) music.stop(); else if (musicScreen()) music.start();
 };
 $('#btn-fs').onclick = () => {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen not available here'));
+  const d = document, el = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else if (el.requestFullscreen) el.requestFullscreen().catch(() => toast('Fullscreen not available here'));
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  else toast('Tip: on iPad, tap Share → Add to Home Screen for full screen');
 };
 
 /* ============================================================
@@ -514,7 +519,26 @@ $('#frolic').innerHTML = CHIBI_SVG;
   ).join('');
 })();
 
-$('#btn-start').onclick = () => { ac(); sfx.jingle(); show('screen-setup'); };
+$('#btn-start').onclick = () => { ac(); sfx.jingle(); show('screen-setup'); startSetupTimer(); setTimeout(() => music.start(), 600); };
+
+/* Setup timer: 60s to choose, +15s per tap, then straight to the camera */
+const SETUP_SECONDS = 60;
+let setupTimer = null, setupLeft = 0;
+function renderSetupTimer() {
+  $('#setup-secs').textContent = setupLeft;
+  $('#setup-timer').classList.toggle('low', setupLeft <= 10);
+  $('#setup-timer').style.setProperty('--p', Math.min(1, setupLeft / SETUP_SECONDS));
+}
+function stopSetupTimer() { clearInterval(setupTimer); setupTimer = null; }
+function startSetupTimer() {
+  stopSetupTimer(); setupLeft = SETUP_SECONDS; renderSetupTimer();
+  setupTimer = setInterval(() => {
+    setupLeft--; renderSetupTimer();
+    if (setupLeft <= 0) { stopSetupTimer(); toast("Time's up! Let's shoot 📸"); goShoot(); }
+  }, 1000);
+}
+function goShoot() { stopSetupTimer(); music.stop(); enterShoot(); }
+$('#btn-more-time').onclick = () => { setupLeft += 15; renderSetupTimer(); toast('+15 seconds ⏱'); };
 
 /* ============================================================
    2. Setup screen
@@ -564,8 +588,8 @@ function setBeauty(on) {
 }
 $('#beauty-setup').onchange = e => { setBeauty(e.target.checked); sfx.pop(); };
 $('#beauty-shoot').onchange = e => { setBeauty(e.target.checked); sfx.pop(); };
-$('#btn-setup-back').onclick = () => { sfx.pop(); show('screen-title'); };
-$('#btn-setup-next').onclick = () => { sfx.pop(); enterShoot(); };
+$('#btn-setup-back').onclick = () => { stopSetupTimer(); music.stop(); show('screen-title'); };
+$('#btn-setup-next').onclick = () => goShoot();
 
 /* ============================================================
    3. Shoot screen
@@ -734,7 +758,12 @@ buildSwatches($('#pen-colors'), PEN_COLORS, () => ed.pen.color, c => {
   ed.pen.color = c;
   if (ed.pen.mode === 'eraser' || ed.pen.mode === 'rainbow') setPenMode('normal');
 });
-buildSwatches($('#text-colors'), TEXT_COLORS, () => ed.textColor, c => ed.textColor = c);
+buildSwatches($('#text-colors'), TEXT_COLORS, () => ed.textColor, c => { ed.textColor = c; restyleSelected({ color: c }); });
+function restyleSelected(p) {
+  const it = ed.selected;
+  if (!it || it.kind !== 'text' || !cur()?.items.includes(it)) return;
+  Object.assign(it, p); markDirty(); updateThumb(ed.idx);
+}
 
 $('#pen-sizes').innerHTML = PEN_SIZES.map(s => `<button data-s="${s}"><i style="width:${Math.max(6, s * 0.9)}px;height:${Math.max(6, s * 0.9)}px"></i></button>`).join('');
 function syncSizes() { $$('#pen-sizes button').forEach(b => b.classList.toggle('active', +b.dataset.s === ed.pen.size)); }
@@ -749,7 +778,7 @@ $$('#pen-modes button').forEach(b => b.onclick = () => { setPenMode(b.dataset.mo
 
 const HINTS = {
   pen: 'Draw on your photo! ✏️  (Ctrl/⌘+Z to undo)',
-  stamp: 'Click a stamp to add it · drag to move · pull the pink ↻ to resize & spin · × to remove',
+  stamp: 'Tap a stamp to add it · drag to move · pinch or pull ↻ to resize & spin · ⧉ copies · × removes',
   text: 'Type a message and press "Add text" · then drag it where you like',
   magic: 'Describe the look you want and I\'ll decorate for you ✨  Everything stays movable.',
 };
@@ -765,23 +794,22 @@ function setTool(t) {
 $$('.tool-tabs button').forEach(b => b.onclick = () => { setTool(b.dataset.tab); sfx.tick(); });
 
 function buildStamps(sub) {
+  ed.sub = sub;
   $$('.sub-tabs button').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
   const g = $('#stamp-grid');
-  g.className = 'stamp-grid' + (sub === 'words' ? ' words' : '');
-  $('#words-fonts').classList.toggle('hidden', sub !== 'words');
+  const words = sub === 'greet' || sub === 'pop';
+  g.className = 'stamp-grid' + (words ? ' words' : '');
+  $('#words-fonts').classList.toggle('hidden', !words);
   if (sub === 'kawaii' || sub === 'festive') {
     g.innerHTML = STICKER_DEFS.filter(d => d.cat === sub).map(d => `<button data-id="${d.id}"><img src="${STICKERS[d.id].url}" alt="${d.id}"></button>`).join('');
     $$('button', g).forEach(b => b.onclick = () => addItem({ kind: 'img', id: b.dataset.id }));
-  } else if (sub === 'emoji') {
-    g.innerHTML = EMOJI_STAMPS.map(e => `<button data-e="${e}">${e}</button>`).join('');
-    $$('button', g).forEach(b => b.onclick = () => addItem({ kind: 'emoji', ch: b.dataset.e }));
   } else {
     const f = FONTS.find(x => x.id === ed.font);
     const css = `font-family:${f.family.replace(/"/g, "'")}, 'Mochiy Pop One';${f.style.includes('italic') ? 'font-style:italic;' : ''}${f.id === 'script' ? 'font-size:22px;' : ''}`;
-    g.innerHTML = WORD_STAMPS.map((w, i) => `<button data-i="${i}" style="color:${w.color};${css}">${w.text}</button>`).join('');
+    g.innerHTML = WORD_STAMPS.map((w, i) => w.cat === sub ? `<button data-i="${i}" style="color:${w.color};${css}">${w.text.replace(/\n/g, '<br>')}</button>` : '').join('');
     $$('button', g).forEach(b => b.onclick = () => {
       const w = WORD_STAMPS[+b.dataset.i];
-      addItem({ kind: 'text', text: w.text, color: w.color, size: 76, font: ed.font });
+      addItem({ kind: 'text', text: w.text, color: w.color, size: 72, font: ed.font });
     });
   }
 }
@@ -811,18 +839,19 @@ function buildFontPickers() {
     el.innerHTML = FONTS.map(f => `<button data-f="${f.id}" class="${f.id === ed.font ? 'active' : ''}" style="font-family:${f.family.replace(/"/g, "'")};${f.style.includes('italic') ? 'font-style:italic;' : ''}${f.style.match(/\d00/) ? 'font-weight:' + f.style.match(/\d00/)[0] + ';' : ''}"><span>Aa</span><small>${f.label}</small></button>`).join('');
     $$('button', el).forEach(b => b.onclick = () => {
       ed.font = b.dataset.f;
-      if (ed.selected?.kind === 'text' && ed.picked) { ed.selected.font = ed.font; markDirty(); updateThumb(ed.idx); }
+      restyleSelected({ font: ed.font });
       buildFontPickers();
-      if ($('#stamp-grid').classList.contains('words')) buildStamps('words');
+      if ($('#stamp-grid').classList.contains('words')) buildStamps(ed.sub);
     });
   });
 }
+const textLines = it => String(it.text).split('\n');
 function itemSize(it) {
   if (it.kind === 'img') { const d = STICKERS[it.id]; return { w: d.w, h: d.h }; }
   if (it.kind === 'emoji') return { w: 150, h: 150 };
   measure.font = textFont(it);
-  const fs = it.size * fontOf(it).scale;
-  return { w: measure.measureText(it.text).width + fs * 0.4, h: fs * 1.45 };
+  const fs = it.size * fontOf(it).scale, ls = textLines(it);
+  return { w: Math.max(...ls.map(l => measure.measureText(l).width)) + fs * 0.4, h: fs * (1.45 + (ls.length - 1) * 1.12) };
 }
 function addItem(it) {
   const ph = cur();
@@ -851,10 +880,11 @@ function drawItem(ctx, it) {
     ctx.fillText(it.ch, 0, 8);
   } else {
     ctx.font = textFont(it); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    const f = fontOf(it), fs = it.size * f.scale;
-    ctx.lineWidth = fs * 0.34 * f.outline; ctx.strokeStyle = it.color; ctx.strokeText(it.text, 0, 0);
-    ctx.lineWidth = fs * 0.19 * f.outline; ctx.strokeStyle = '#fff'; ctx.strokeText(it.text, 0, 0);
-    ctx.fillStyle = it.color; ctx.fillText(it.text, 0, 0);
+    const f = fontOf(it), fs = it.size * f.scale, ls = textLines(it), lh = fs * 1.12, y0 = -(ls.length - 1) * lh / 2;
+    const each = fn => ls.forEach((l, k) => fn(l, y0 + k * lh));
+    ctx.lineWidth = fs * 0.34 * f.outline; ctx.strokeStyle = it.outline || it.color; each((l, y) => ctx.strokeText(l, 0, y));
+    ctx.lineWidth = fs * 0.19 * f.outline; ctx.strokeStyle = '#fff'; each((l, y) => ctx.strokeText(l, 0, y));
+    ctx.fillStyle = it.color; each((l, y) => ctx.fillText(l, 0, y));
   }
   ctx.restore();
 }
@@ -873,27 +903,35 @@ function hitItem(ph, p) {
   }
   return null;
 }
+const hk = () => { const w = editor.getBoundingClientRect().width; return w ? CW / w : 1; };
 function handles(it) {
-  const sz = itemSize(it), hw = (sz.w * it.s) / 2 + 12, hh = (sz.h * it.s) / 2 + 12;
-  return { hw, hh, del: toWorld(it, hw, -hh), xf: toWorld(it, hw, hh) };
+  const k = hk(), sz = itemSize(it), hw = (sz.w * it.s) / 2 + 10 * k, hh = (sz.h * it.s) / 2 + 10 * k;
+  return { hw, hh, k, del: toWorld(it, hw, -hh), xf: toWorld(it, hw, hh), cp: toWorld(it, -hw, -hh) };
 }
 function drawSelection(ctx, it) {
-  const { hw, hh, del, xf } = handles(it);
+  const { hw, hh, del, xf, cp, k } = handles(it);
   ctx.save();
   ctx.translate(it.x, it.y); ctx.rotate(it.r);
-  ctx.setLineDash([14, 10]); ctx.lineWidth = 4; ctx.strokeStyle = '#ff5fa2';
+  ctx.setLineDash([7 * k, 5 * k]); ctx.lineWidth = 2.2 * k; ctx.strokeStyle = '#ff5fa2';
   ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
   ctx.restore();
   const dot = (p, fill, label) => {
     ctx.save();
-    ctx.beginPath(); ctx.arc(p.x, p.y, 24, 0, 6.28);
-    ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 28px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 16 * k, 0, 6.28);
+    ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 3 * k; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(17 * k)}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(label, p.x, p.y + 1);
     ctx.restore();
   };
   dot(del, '#e8394d', '×');
   dot(xf, '#ff5fa2', '↻');
+  dot(cp, '#3ddc97', '⧉');
+}
+function duplicateItem(it) {
+  const ph = cur(); if (!it || !ph.items.includes(it)) return;
+  const k = hk(), c = { ...it, x: Math.min(CW, it.x + 30 * k), y: Math.min(CH, it.y + 30 * k), magic: false };
+  ph.items.push(c); ph.history.push({ t: 'item', item: c });
+  ed.selected = c; markDirty(); updateThumb(ed.idx); toast('Copied ⧉', 1200);
 }
 function removeItem(it) {
   const ph = cur();
@@ -983,10 +1021,27 @@ function renderPhoto(ph, ctx, { withSelection = false, live = null } = {}) {
   if (withSelection && ed.selected && ph.items.includes(ed.selected)) drawSelection(ctx, ed.selected);
 }
 function markDirty() { ed.dirty = true; }
+/* selection bar under the photo: copy / front / colour / font / delete */
+$('#sel-colors').innerHTML = TEXT_COLORS.map(c => `<button data-c="${c}" style="background:${c}"></button>`).join('');
+$$('#sel-colors button').forEach(b => b.onclick = () => { ed.textColor = b.dataset.c; restyleSelected({ color: b.dataset.c }); buildSwatches($('#text-colors'), TEXT_COLORS, () => ed.textColor, c => { ed.textColor = c; restyleSelected({ color: c }); }); });
+$('#sel-copy').onclick = () => duplicateItem(ed.selected);
+$('#sel-del').onclick = () => ed.selected && removeItem(ed.selected);
+$('#sel-front').onclick = () => { const ph = cur(), it = ed.selected; if (!it) return; ph.items = ph.items.filter(x => x !== it).concat(it); markDirty(); updateThumb(ed.idx); };
+$('#sel-font').onclick = () => { const it = ed.selected; if (it?.kind !== 'text') return; const i = FONTS.findIndex(f => f.id === it.font); restyleSelected({ font: FONTS[(i + 1) % FONTS.length].id }); };
+function syncSelBar() {
+  const it = ed.selected && cur()?.items.includes(ed.selected) ? ed.selected : null;
+  $('#sel-bar').classList.toggle('hidden', !it);
+  $('#deco-hint').classList.toggle('hidden', !!it);
+  if (!it) return;
+  const isText = it.kind === 'text';
+  $('#sel-colors').classList.toggle('hidden', !isText); $('#sel-font').classList.toggle('hidden', !isText);
+  if (isText) { $('#sel-font').textContent = 'Aa ' + fontOf(it).label; $$('#sel-colors button').forEach(b => b.classList.toggle('active', b.dataset.c === it.color)); }
+}
 (function loop() {
   if (ed.dirty && state.photos.length && $('#screen-decorate').classList.contains('active')) {
     ed.dirty = false;
     renderPhoto(cur(), ectx, { withSelection: true, live: ed.drawing });
+    syncSelBar();
   }
   requestAnimationFrame(loop);
 })();
@@ -1007,10 +1062,23 @@ function pt(e) {
     y: ((e.clientY - r.top - bw) / (r.height - bw * 2)) * CH,
   };
 }
+const fingers = new Map();
+function startPinch() {
+  const [a, b] = [...fingers.values()], ph = cur();
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const it = (ed.selected && ph.items.includes(ed.selected)) ? ed.selected : hitItem(ph, mid);
+  ed.drawing = null;
+  if (!it) { ed.drag = null; return; }
+  ed.selected = it;
+  ed.drag = { type: 'pinch', it, s0: it.s, r0: it.r, d0: Math.hypot(b.x - a.x, b.y - a.y), a0: Math.atan2(b.y - a.y, b.x - a.x) };
+}
 editor.addEventListener('pointerdown', e => {
   e.preventDefault();
   editor.setPointerCapture(e.pointerId);
   const p = pt(e), ph = cur();
+  fingers.set(e.pointerId, p);
+  if (fingers.size === 2) { startPinch(); markDirty(); return; }
+  if (fingers.size > 2) return;
   if (ed.tool === 'pen') {
     ed.drawing = {
       mode: ed.pen.mode, color: ed.pen.color, size: ed.pen.size,
@@ -1021,9 +1089,10 @@ editor.addEventListener('pointerdown', e => {
   }
   const sel = ed.selected && ph.items.includes(ed.selected) ? ed.selected : null;
   if (sel) {
-    const h = handles(sel);
-    if (Math.hypot(p.x - h.del.x, p.y - h.del.y) < 34) { removeItem(sel); return; }
-    if (Math.hypot(p.x - h.xf.x, p.y - h.xf.y) < 34) {
+    const h = handles(sel), R = 24 * h.k;
+    if (Math.hypot(p.x - h.del.x, p.y - h.del.y) < R) { removeItem(sel); return; }
+    if (Math.hypot(p.x - h.cp.x, p.y - h.cp.y) < R) { duplicateItem(sel); return; }
+    if (Math.hypot(p.x - h.xf.x, p.y - h.xf.y) < R) {
       ed.drag = { type: 'xf', it: sel, s0: sel.s, r0: sel.r, a0: Math.atan2(p.y - sel.y, p.x - sel.x), d0: Math.hypot(p.x - sel.x, p.y - sel.y) };
       return;
     }
@@ -1038,8 +1107,16 @@ editor.addEventListener('pointerdown', e => {
   markDirty();
 });
 editor.addEventListener('pointermove', e => {
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, pt(e));
   if (!ed.drawing && !ed.drag) return;
   const p = pt(e);
+  if (ed.drag?.type === 'pinch') {
+    if (fingers.size < 2) return;
+    const [a, b] = [...fingers.values()], d = ed.drag, it = d.it;
+    it.s = Math.max(0.15, Math.min(8, d.s0 * Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, d.d0)));
+    it.r = d.r0 + Math.atan2(b.y - a.y, b.x - a.x) - d.a0;
+    markDirty(); return;
+  }
   if (ed.drawing) {
     const pts = ed.drawing.points, last = pts[pts.length - 1];
     if (Math.hypot(p.x - last.x, p.y - last.y) < 2) return;
@@ -1056,12 +1133,14 @@ editor.addEventListener('pointermove', e => {
   }
   markDirty();
 });
-function endPointer() {
+function endPointer(e) {
+  fingers.delete(e?.pointerId);
+  if (ed.drag?.type === 'pinch' && fingers.size) { ed.drag = null; markDirty(); return; }
   const ph = cur();
   if (ed.drawing) {
     ph.strokes.push(ed.drawing);
     drawStroke(ph.ink.getContext('2d'), ed.drawing);
-    ph.history.push({ t: 'stroke' });
+    ph.history.push({ t: 'stroke', s: ed.drawing });
     ed.drawing = null;
     updateThumb(ed.idx);
   }
@@ -1075,7 +1154,7 @@ editor.addEventListener('pointercancel', endPointer);
 function undo() {
   const ph = cur(), h = ph.history.pop();
   if (!h) { toast('Nothing to undo'); return; }
-  if (h.t === 'stroke') { ph.strokes.pop(); rebuildInk(ph); }
+  if (h.t === 'stroke') { ph.strokes = h.s ? ph.strokes.filter(x => x !== h.s) : ph.strokes.slice(0, -1); rebuildInk(ph); }
   else { ph.items = ph.items.filter(x => x !== h.item); if (ed.selected === h.item) ed.selected = null; }
   sfx.tick(); markDirty(); updateThumb(ed.idx);
 }
@@ -1097,6 +1176,12 @@ document.addEventListener('keydown', e => {
   if ($('#screen-decorate').classList.contains('active')) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && ed.selected) { e.preventDefault(); removeItem(ed.selected); }
+    else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd' && ed.selected) { e.preventDefault(); duplicateItem(ed.selected); }
+    else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c' && ed.selected) { ed.clip = ed.selected; toast('Copied ⧉ (⌘V to paste)', 1400); }
+    else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v' && ed.clip) {
+      e.preventDefault(); const c = { ...ed.clip, x: CW / 2, y: CH / 2, magic: false };
+      cur().items.push(c); cur().history.push({ t: 'item', item: c }); ed.selected = c; markDirty(); updateThumb(ed.idx);
+    }
   }
 });
 
@@ -1121,6 +1206,7 @@ function enterDecorate() {
   });
   setTool('pen');
   buildStamps('kawaii');
+  window.magicWarmup?.();
   buildFontPickers();
   selectPhoto(0);
   show('screen-decorate');
@@ -1129,95 +1215,6 @@ function enterDecorate() {
 }
 $('#btn-done').onclick = () => finish();
 
-/* ---- ✨ Decorate for me: turns a short description into stickers, emoji and a caption.
-   Runs entirely in the browser; nothing is sent anywhere. ---- */
-const MOODS = [
-  { kw: ['kawaii', 'cute', 'pink', 'girly', 'pastel', 'adorable', 'purikura', 'kitty', 'bunny', 'sweet'], st: ['bowpink', 'blush', 'heart', 'sparkle', 'kawaii', 'chu', 'sakura', 'bowlilac'], em: ['🎀', '💕', '🌸', '✨', '🐰', '💗'], words: ['Kawaii♡', 'メリクリ☆', 'So cute ♡'], font: 'gal', color: '#ff5fa2' },
-  { kw: ['snow', 'winter', 'frost', 'cold', 'ice', 'icy', 'blizzard', 'white christmas'], st: ['snowflake', 'snowman', 'penguin', 'polarbear', 'snowglobe', 'mitten', 'snowflake'], em: ['❄️', '⛄', '🧤', '🌨️'], words: ['Let it snow!', 'Snow Day ❄', 'Winter Wonderland'], font: 'festive', color: '#3b5bdb' },
-  { kw: ['reindeer', 'rudolph', 'deer', 'antler'], st: ['reindeer', 'reindeer', 'snowflake', 'star'], em: ['🦌', '❤️', '⭐'], words: ['Rudolph Crew', 'Oh deer!'], font: 'festive', color: '#a0582a' },
-  { kw: ['santa', 'claus', 'ho ho', 'elf', 'elves', 'north pole', 'sleigh'], st: ['santa', 'present', 'bells', 'santa', 'candy'], em: ['🎅', '🛷', '🎁', '🔔'], words: ['HO HO HO', "Santa's Fav ☆", 'Nice List ✓'], font: 'pop', color: '#e8394d' },
-  { kw: ['cozy', 'cosy', 'warm', 'cocoa', 'hot chocolate', 'fireplace', 'home', 'hygge', 'blanket', 'candle', 'sweater', 'pajama', 'pyjama'], st: ['cocoa', 'candle', 'cookie', 'stocking', 'lights', 'mitten'], em: ['☕', '🕯️', '🧦', '🍪', '🧣'], words: ['So Cozy', 'Home for Xmas', 'Cocoa & Cuddles'], font: 'script', color: '#8d5a3b' },
-  { kw: ['sparkl', 'glitter', 'shiny', 'shine', 'bling', 'glam', 'glow', 'kira', 'magic', 'twinkl', 'bright', 'star'], st: ['sparkle', 'star', 'kirakira', 'sparkle', 'star'], em: ['✨', '🌟', '💫', '⭐'], words: ['Merry & Bright', 'Sparkle Season', 'キラキラ☆'], font: 'serif', color: '#f0a818' },
-  { kw: ['elegant', 'classy', 'gold', 'luxe', 'luxury', 'fancy', 'classic', 'vintage', 'chic', 'formal'], st: ['bells', 'holly', 'ornament', 'wreath', 'star', 'candle'], em: ['🔔', '✨', '🕯️'], words: ['Noël', 'Merry Christmas', 'Joy'], font: 'script', color: '#b8862f' },
-  { kw: ['treat', 'food', 'cake', 'cookie', 'candy', 'dessert', 'snack', 'yum', 'gingerbread', 'sugar', 'baking'], st: ['shortcake', 'cookie', 'candy', 'ginger', 'dango', 'ginger'], em: ['🍰', '🍪', '🍬', '🍭', '🧁'], words: ['Sweet Xmas', 'Yum!', 'Sugar Rush'], font: 'pop', color: '#e8394d' },
-  { kw: ['tree', 'present', 'gift', 'ornament', 'wreath', 'festive', 'traditional', 'red', 'green', 'holly', 'jolly'], st: ['tree', 'present', 'ornament', 'wreath', 'holly', 'bells', 'candy'], em: ['🎄', '🎁', '🔔'], words: ['Merry Xmas!', 'Holly Jolly', 'Merry & Bright'], font: 'festive', color: '#1f9d55' },
-  { kw: ['animal', 'pet', 'puppy', 'dog', 'cat', 'panda', 'penguin', 'bear', 'shiba'], st: ['shiba', 'neko', 'panda', 'penguin', 'polarbear'], em: ['🐶', '🐱', '🐼', '🐧', '🐻'], words: ['Furry Xmas', 'Paw-some!'], font: 'pop', color: '#8d5a3b' },
-  { kw: ['love', 'heart', 'couple', 'romantic', 'family', 'together', 'hug', 'kiss', 'mistletoe'], st: ['heart', 'chu', 'mistletoe', 'blush', 'heart', 'bowpink'], em: ['💕', '💖', '🥰', '💋'], words: ['Family ♡', 'LOVE ♡', 'Under the mistletoe'], font: 'script', color: '#e8394d' },
-  { kw: ['silly', 'funny', 'goofy', 'crazy', 'fun', 'party', 'lol', 'chaos', 'wild'], st: ['heartglasses', 'candy', 'present', 'star'], em: ['🤪', '🥳', '🎉', '😜', '🤣'], words: ['Best Xmas Ever', 'さいこう!', 'Party Time!'], font: 'pop', color: '#9b5de5' },
-];
-const MAGIC_COLORS = { pink: '#ff5fa2', red: '#e8394d', gold: '#f0a818', green: '#1f9d55', blue: '#3b5bdb', purple: '#9b5de5', white: '#ffffff', brown: '#8d5a3b' };
-function magicPlan(prompt) {
-  const t = ' ' + prompt.toLowerCase() + ' ';
-  const hit = k => new RegExp('(^|[^a-z])' + k.replace(/ /g, '\\s+')).test(t);
-  let moods = MOODS.map(m => ({ m, score: m.kw.filter(hit).length })).filter(x => x.score).sort((a, b) => b.score - a.score).map(x => x.m);
-  if (!moods.length) moods = [MOODS[8], MOODS[5]]; // a classic festive mix
-  const main = moods[0];
-  const st = [...main.st, ...moods.flatMap(m => m.st)], em = [...main.em, ...moods.flatMap(m => m.em)];
-  const quoted = prompt.match(/["“”]([^"“”]{1,30})["“”]/);
-  const noText = /\bno (text|words|caption)/.test(t);
-  const color = Object.entries(MAGIC_COLORS).find(([k]) => hit(k + '\\b'))?.[1] || main.color;
-  return { st, em, words: quoted ? [quoted[1]] : moods.flatMap(m => m.words), noText, font: main.font, color };
-}
-function magicItems(plan, photoIdx, run) {
-  const r = rng(run * 7919 + photoIdx * 104729 + 3), pick = a => a[Math.floor(r() * a.length)];
-  const items = [], used = new Set();
-  const capTop = photoIdx % 2 === 1;
-  const place = (it, nx, ny, px) => {
-    const sz = itemSize(it);
-    it.s = px / Math.max(sz.w, sz.h);
-    it.x = (nx + (r() - 0.5) * 0.04) * CW; it.y = (ny + (r() - 0.5) * 0.04) * CH;
-    it.r = (r() - 0.5) * 0.5; it.magic = true;
-    items.push(it);
-  };
-  const fresh = pool => { for (let k = 0; k < 8; k++) { const v = pick(pool); if (!used.has(v)) { used.add(v); return v; } } return pick(pool); };
-  // big stickers in the corners, away from faces
-  const big = [[0.11, 0.16], [0.89, 0.16], [0.1, 0.84], [0.9, 0.84]].sort(() => r() - 0.5).slice(0, 3 + (r() < 0.5 ? 1 : 0));
-  big.forEach(([x, y]) => place({ kind: 'img', id: fresh(plan.st) }, x, y, CH * (0.22 + r() * 0.07)));
-  // small emoji / sparkles along the edges
-  const small = capTop ? [[0.05, 0.5], [0.95, 0.47], [0.3, 0.93], [0.7, 0.94]] : [[0.33, 0.07], [0.67, 0.06], [0.05, 0.5], [0.95, 0.47]];
-  small.forEach(([x, y], k) => {
-    if (r() < 0.2) return;
-    const it = k % 2 || !plan.em.length ? { kind: 'img', id: pick(['sparkle', 'star', 'sparkle', fresh(plan.st)]) } : { kind: 'emoji', ch: fresh(plan.em) };
-    place(it, x, y, CH * (0.1 + r() * 0.05));
-  });
-  if (!plan.noText) {
-    const it = { kind: 'text', text: plan.words[photoIdx % plan.words.length], color: plan.color, size: 76, font: plan.font, magic: true };
-    const sz = itemSize(it);
-    it.s = Math.min(1.25, (CW * 0.58) / sz.w); it.x = CW / 2; it.y = (capTop ? 0.12 : 0.87) * CH; it.r = (r() - 0.5) * 0.12;
-    items.push(it);
-  }
-  return items;
-}
-ed.magicRun = 0;
-function magicDecorate() {
-  try { runMagic(); } catch (err) {
-    console.error(err);
-    toast('✨ Magic hit a snag (' + err.message + '). Try Stamps instead, and tell us!', 6000);
-  }
-}
-function runMagic() {
-  if (!state.photos.length) return;
-  const prompt = $('#magic-input').value.trim() || 'festive and sparkly';
-  const plan = magicPlan(prompt);
-  const targets = $('#magic-all').checked ? state.photos.map((_, i) => i) : [ed.idx];
-  ed.magicRun++;
-  targets.forEach(i => {
-    const ph = state.photos[i];
-    const old = new Set(ph.items.filter(it => it.magic));
-    ph.items = ph.items.filter(it => !old.has(it));
-    ph.history = ph.history.filter(h => !(h.t === 'item' && old.has(h.item)));
-    magicItems(plan, i, ed.magicRun).forEach(it => { ph.items.push(it); ph.history.push({ t: 'item', item: it }); });
-    updateThumb(i);
-  });
-  ed.selected = null; markDirty();
-  toast('✨ Done! Drag anything to move it, or press again for a new look', 4200);
-}
-$('#btn-magic').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); magicDecorate(); });
-$('#magic-input').addEventListener('keydown', e => {
-  e.stopPropagation();
-  if (e.key === 'Enter') { e.preventDefault(); magicDecorate(); }
-});
-$$('#magic-chips button').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); $('#magic-input').value = b.dataset.p; magicDecorate(); }));
 function renderMusicBtn() { $('#btn-music').textContent = state.music ? '🎵 Music on' : '🎵 Music off'; $('#btn-music').classList.toggle('off', !state.music); }
 $('#btn-music').onclick = () => {
   state.music = !state.music; renderMusicBtn();

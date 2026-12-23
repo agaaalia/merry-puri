@@ -373,25 +373,31 @@ STICKER_DEFS.push(...NEW_STICKERS);
 const KAWAII_IDS = new Set(['blush', 'sparkle', 'heart', 'star', 'snowman']);
 STICKER_DEFS.forEach(d => { d.cat = d.cat || (KAWAII_IDS.has(d.id) ? 'kawaii' : 'festive'); });
 
-const EMOJI_STAMPS = ['🎅', '🤶', '🦌', '⛄', '☃️', '🎄', '🎁', '🔔', '🕯️', '🧦', '🧣', '🧤', '🛷', '⛸️', '🌨️', '❄️',
-  '⭐', '🌟', '✨', '💫', '🎶', '🎉', '🎊', '🍪', '🥛', '☕', '🍫', '🍬', '🍭', '🧁', '🍰', '🎂', '🍓', '🍩', '🥂',
-  '💖', '💕', '💗', '💝', '🫶', '🎀', '👑', '💎', '🌸', '🦄', '🧸', '🐻‍❄️', '🐧', '🐰', '🐱', '🐶', '🐼', '🦊', '🐹',
-  '😻', '🥰', '😍', '😘', '🤩', '🥳', '😜', '😆', '🙈'];
-
-const WORD_STAMPS = [
-  { text: 'Merry Xmas!', color: '#e8394d' },
-  { text: 'メリクリ☆', color: '#ff5fa2' },
-  { text: 'HO HO HO', color: '#1f9d55' },
-  { text: '2026', color: '#f0a818' },
-  { text: 'LOVE ♡', color: '#ff5fa2' },
-  { text: 'Family ♡', color: '#e8394d' },
-  { text: 'Best Xmas Ever', color: '#3b5bdb' },
-  { text: 'Noël', color: '#9b5de5' },
-  { text: 'Kawaii♡', color: '#ff5fa2' },
-  { text: 'Merry & Bright', color: '#1f9d55' },
-  { text: "Santa's Fav ☆", color: '#e8394d' },
-  { text: 'さいこう!', color: '#9b5de5' },
-];
+/* Word stamps. "\n" breaks a phrase onto two lines. */
+const WORD_STAMPS = (() => {
+  const R = '#e8394d', P = '#ff5fa2', G = '#1f9d55', Y = '#f0a818', B = '#3b5bdb', S = '#4fc3f7', V = '#9b5de5', K = '#5a2a3a', O = '#ff9f43';
+  const greet = [
+  // greetings
+  ['Merry Xmas!', R], ['メリクリ☆', P], ['HO HO HO', G], ['Merry\n& Bright', Y], ['Happy\nHolidays', B],
+  ["Season's\nGreetings", R], ['Feliz Navidad', G], ['Joyeux Noël', V], ['Fa la la la la', P], ['Holly Jolly', G],
+  ['Let it snow!', B], ['Snow much fun', S], ["'Tis the season", R], ['Joy ✦', Y], ['Peace & Love', V],
+  ["Santa's\nfavourite", R], ["I'm on Santa's\nnice list ✓", G], ["I'm on Santa's\nnaughty list", R], ['Naughty\nor nice?', V],
+  ['Dear Santa...', B], ['Cookies\nfor Santa', O], ['Elf Squad', G], ['Sleigh all day', R], ['Xmas szn ❄', S],
+  ['Cozy szn', O], ['Oh what fun!', P], ['Best Xmas\nEver', B], ['Family ♡', R], ['Besties ♡', P],
+  ['Under the\nmistletoe', G], ['Believe ✦', Y], ['Kawaii♡', P], ['さいこう!', V], ['2026', Y],
+  ];
+  const pop = [
+  ['All I want\nfor Xmas is you', R], ["It's tiiime ❄", S], ['Last Christmas', B], ['Santa Baby', P],
+  ['Jingle Bell Rock', R], ["Rockin' around\nthe tree", G], ['Santa Tell Me', V], ['Underneath\nthe Tree', G],
+  ['Mistletoe ♡', P], ['Feliz Navidad ♪', O], ['Holly Jolly\nChristmas', G], ["Baby it's\ncold outside", B],
+  ['Most wonderful\ntime of the year', Y], ['Walking in a\nwinter wonderland', S], ['Deck the halls', R], ['Silent night ✦', V],
+  ['SANTA!\nI know him!', R], ['Son of a\nnutcracker!', G], ['Keep the change,\nya filthy animal', K],
+  ['Bah humbug', K], ["You're a mean one", G], ['Grinch mode: OFF', G], ['In my\nfestive era', P],
+  ['Merry Swiftmas', V], ['Very demure,\nvery festive', P], ['Merry Rizzmas', B], ['Main character\nenergy ✦', Y],
+  ['Elf on the\nshelfie', R], ['Ho ho hold up', V], ['Slay bells\nringing', P],
+  ];
+  return [...greet.map(([text, color]) => ({ text, color, cat: 'greet' })), ...pop.map(([text, color]) => ({ text, color, cat: 'pop' }))];
+})();
 
 /* Preload sticker images */
 const STICKERS = {};

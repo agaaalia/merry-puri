@@ -2,12 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Photobooth">
 <title>The Christmas Photobooth</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Playfair+Display:ital,wght@1,700&family=Great+Vibes&family=Mountains+of+Christmas:wght@700&family=Pinyon+Script&family=Cinzel:wght@600&family=Bodoni+Moda:ital,wght@0,800;1,500&family=Oswald:wght@500&family=Homemade+Apple&family=Reenie+Beanie&family=Bagel+Fat+One&family=Silkscreen&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261223b">
+<link rel="stylesheet" href="styles.css?v=20261223c">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -68,6 +72,7 @@
         <span class="track"><span class="knob"></span></span>
         <span class="toggle-text">✨ Beauty Mode <small>美肌モード: soft glow &amp; brighter skin</small></span>
       </label>
+      <div class="setup-timer" id="setup-timer"><div class="t-ring"><b id="setup-secs">60</b><small>sec</small></div><button type="button" id="btn-more-time">+15s ⏱</button></div>
       <div class="setup-btns">
         <button class="btn btn-ghost" id="btn-setup-back">← Back</button>
         <button class="btn" id="btn-setup-next">Let's shoot! 📸</button>
@@ -124,6 +129,13 @@
     <div class="canvas-area">
       <div class="canvas-wrap"><canvas id="editor" width="960" height="720"></canvas></div>
       <div class="hint" id="deco-hint">Draw on your photo!</div>
+      <div class="sel-bar hidden" id="sel-bar">
+        <button type="button" id="sel-copy">⧉ Copy</button>
+        <button type="button" id="sel-front">⬆ Front</button>
+        <button type="button" id="sel-font">Aa Font</button>
+        <div class="sel-colors" id="sel-colors"></div>
+        <button type="button" id="sel-del" class="danger">🗑 Delete</button>
+      </div>
     </div>
     <div class="tools panel">
       <div class="tool-tabs">
@@ -152,8 +164,8 @@
         <div class="sub-tabs">
           <button data-sub="kawaii" class="active">Kawaii</button>
           <button data-sub="festive">Festive</button>
-          <button data-sub="emoji">Emoji</button>
-          <button data-sub="words">Words</button>
+          <button data-sub="greet">Greetings</button>
+          <button data-sub="pop">Songs &amp; Pop</button>
         </div>
         <div class="font-picker hidden" id="words-fonts"></div>
         <div class="stamp-grid" id="stamp-grid"></div>
@@ -161,7 +173,7 @@
 
       <div class="tab-body" id="tab-text">
         <div class="label">Your message</div>
-        <input id="text-input" type="text" maxlength="24" placeholder="Merry Christmas!" autocomplete="off">
+        <input id="text-input" type="text" maxlength="28" enterkeyhint="done" placeholder="Merry Christmas!" autocomplete="off">
         <div class="label">Font style</div>
         <div class="font-picker"></div>
         <div class="label">Color</div>
@@ -171,15 +183,17 @@
 
       <div class="tab-body" id="tab-magic">
         <div class="label">Decorate for me ✨</div>
-        <p class="magic-note">Describe the look, like <i>"cozy snowy night with reindeer"</i>. Put words in "quotes" to use them as the caption.</p>
-        <input id="magic-input" type="text" maxlength="80" placeholder="kawaii and sparkly ♡" autocomplete="off" spellcheck="false" enterkeyhint="go">
+        <p class="magic-note">Describe the look, like <i>"cozy snowy night with reindeer"</i>, or leave it empty for a surprise. Put words in "quotes" to use them as the caption. Hats and ears land on faces it can see.</p>
+        <input id="magic-input" type="text" maxlength="80" placeholder="e.g. kawaii and sparkly ♡" autocomplete="off" spellcheck="false" enterkeyhint="go">
         <div class="magic-chips" id="magic-chips">
+          <button type="button" data-p="">🎲 Surprise me</button>
           <button type="button" data-p="kawaii pink and sparkly">🎀 Kawaii</button>
-          <button type="button" data-p="cozy cocoa by the fire">☕ Cozy</button>
           <button type="button" data-p="snowy winter wonderland">❄️ Snowy</button>
-          <button type="button" data-p="santa and reindeer">🎅 Santa</button>
-          <button type="button" data-p="elegant gold and sparkly">✨ Elegant</button>
-          <button type="button" data-p="silly party fun">🤪 Silly</button>
+          <button type="button" data-p="santa naughty or nice">🎅 Santa</button>
+          <button type="button" data-p="reindeer and rudolph">🦌 Reindeer</button>
+          <button type="button" data-p="cozy cocoa by the fire">☕ Cozy</button>
+          <button type="button" data-p="glam gold sparkle">✨ Glam</button>
+          <button type="button" data-p="silly pop songs and memes">🎤 Pop &amp; memes</button>
           <button type="button" data-p="sweet treats and gingerbread">🍪 Sweets</button>
           <button type="button" data-p="cute animals">🐼 Animals</button>
         </div>
@@ -216,8 +230,9 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="stickers.js?v=20261223b"></script>
-<script src="frames.js?v=20261223b"></script>
-<script src="app.js?v=20261223b"></script>
+<script src="stickers.js?v=20261223c"></script>
+<script src="frames.js?v=20261223c"></script>
+<script src="app.js?v=20261223c"></script>
+<script src="magic.js?v=20261223c"></script>
 </body>
 </html>
