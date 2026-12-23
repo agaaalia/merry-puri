@@ -418,26 +418,51 @@ function chibiGirl(o) {
   const inner = o.side === 'left'
     ? (o.sleeves ? armSleeve('M76 102 Q96 114 106 120') : armSkin('M76 102 Q96 116 110 121')) + `<circle cx="112" cy="122" r="5.5" fill="${skin}"/>`
     : (o.sleeves ? armSleeve('M44 102 Q24 114 14 120') + `<circle cx="13" cy="120" r="6" fill="${fur}"/>` : armSkin('M44 102 Q24 116 10 121')) + `<circle cx="8" cy="122" r="5.5" fill="${skin}"/>`;
+  // kawaii expressions, inspired by Japanese kaomoji; one is shown at a time
+  const E = '#2b1712', M = '#c2384c';
+  const sparkle = (x) => `<ellipse cx="${x}" cy="66" rx="4.6" ry="6" fill="${E}"/><circle cx="${x + 1.6}" cy="63.6" r="1.9" fill="#fff"/><circle cx="${x - 1.2}" cy="68.6" r=".9" fill="#fff"/>`;
+  const smileEye = (x) => `<path d="M${x - 5} 67 Q${x} 60 ${x + 5} 67" stroke="${E}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  const lineEye = (x) => `<path d="M${x - 5} 66 Q${x} 68 ${x + 5} 66" stroke="${E}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  const heartEye = (x) => `<path d="M${x} 70.5 c-1 -1 -6 -3.6 -6 -7.2 c0 -2.2 1.8 -3.6 3.4 -3.6 c1.3 0 2.2 .8 2.6 1.7 c.4 -.9 1.3 -1.7 2.6 -1.7 c1.6 0 3.4 1.4 3.4 3.6 c0 3.6 -5 6.2 -6 7.2z" fill="#ff4f8b"/><circle cx="${x - 2.4}" cy="63.4" r="1" fill="#fff"/>`;
+  const starEye = (x) => `<path d="M${x} 59.5 l1.9 4.1 4.4 .5 -3.3 3 .9 4.4 -3.9 -2.2 -3.9 2.2 .9 -4.4 -3.3 -3 4.4 -.5z" fill="#f3b92b" stroke="#d48f0c" stroke-width=".6"/>`;
+  const roundEye = (x) => `<circle cx="${x}" cy="66" r="4.2" fill="#fff" stroke="${E}" stroke-width="2"/><circle cx="${x}" cy="66.5" r="2" fill="${E}"/>`;
+  const L = 46, R = 74;
+  const mouths = {
+    grin: `<path d="M53 76 Q60 86 67 76 Z" fill="${M}"/><path d="M55 77 Q60 79.5 65 77 L64.5 78.5 Q60 80 55.5 78.5 Z" fill="#fff"/>`,
+    omega: `<path d="M53.5 76 Q56.75 80.5 60 76 Q63.25 80.5 66.5 76" stroke="${M}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    open: `<path d="M54 76 Q60 87 66 76 Z" fill="${M}"/><ellipse cx="60" cy="81" rx="3.2" ry="2" fill="#ff8fa3"/>`,
+    tongue: `<path d="M54 76 Q60 81 66 76" stroke="${M}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M58.5 78 Q58.5 83.5 61.5 83.5 Q64 83.5 63.5 78 Z" fill="#ff6f8a"/>`,
+    oh: `<ellipse cx="60" cy="79" rx="3" ry="3.8" fill="${M}"/>`,
+    cat: `<path d="M53 76.5 Q56.5 80 60 76.5 Q63.5 80 67 76.5" stroke="${M}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+    small: `<path d="M56 77 Q60 80.5 64 77" stroke="${M}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  };
+  const EXPR = [
+    sparkle(L) + sparkle(R) + mouths.grin,                                   // (◕‿◕)
+    smileEye(L) + smileEye(R) + mouths.omega,                                // (^ω^)
+    `<path d="M${L - 5} 62 L${L + 4} 66 L${L - 5} 70 M${R + 5} 62 L${R - 4} 66 L${R + 5} 70" stroke="${E}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + mouths.open, // (>ω<)
+    sparkle(L) + smileEye(R) + mouths.tongue,                                // (^_~) wink
+    heartEye(L) + heartEye(R) + mouths.cat,                                  // (♡ω♡)
+    starEye(L) + starEye(R) + mouths.open,                                   // (☆▽☆)
+    roundEye(L) + roundEye(R) + mouths.oh,                                   // (⊙o⊙)
+    lineEye(L) + lineEye(R) + mouths.small + `<text x="82" y="58" font-size="9" fill="#7aa7ff" font-family="sans-serif">♪</text>`, // (￣▽￣)♪
+  ];
   const face = `
     <ellipse cx="60" cy="62" rx="37" ry="34" fill="${skin}"/>
-    <g fill="#2b1712"><ellipse cx="46" cy="66" rx="4.6" ry="6"/><ellipse cx="74" cy="66" rx="4.6" ry="6"/></g>
-    <g fill="#fff"><circle cx="47.6" cy="63.6" r="1.9"/><circle cx="75.6" cy="63.6" r="1.9"/><circle cx="44.8" cy="68.6" r=".9"/><circle cx="72.8" cy="68.6" r=".9"/></g>
     <g fill="#ff8fa3" opacity=".55"><ellipse cx="37" cy="76" rx="6" ry="3.6"/><ellipse cx="83" cy="76" rx="6" ry="3.6"/></g>
-    <path d="M53 76 Q60 86 67 76 Z" fill="#c2384c"/><path d="M55 77 Q60 79.5 65 77 L64.5 78.5 Q60 80 55.5 78.5 Z" fill="#fff"/>`;
+    ${EXPR.map((e, i) => `<g class="expr" data-i="${i}"${i ? ' style="display:none"' : ''}>${e}</g>`).join('')}`;
+  // hair: one solid piece from crown to cheeks, so nothing shows through
   const front = o.long
-    ? `<path d="M23 62 C21 36 38 25 60 25 C82 25 99 36 97 62 C95 50 92 42 87 37 L33 37 C28 42 25 50 23 62 Z" fill="${o.hair}"/>
-       ${[37, 48, 60, 72, 83].map((x, i) => `<path d="M${x - 6.5} 30 C${x - 7} 40 ${x - 3} ${45 + (i % 2) * 3} ${x} ${47 + (i % 2) * 3} C${x + 3} ${45 + (i % 2) * 3} ${x + 7} 40 ${x + 6.5} 30 Z" fill="${o.hair}"/>`).join('')}
-       <path d="M24 58 C20 80 22 100 30 114 C31 98 31 80 33 62 Z M96 58 C100 80 98 100 90 114 C89 98 89 80 87 62 Z" fill="${o.hair}"/>`
-    : `<path d="M24 62 C21 40 30 26 46 25 L78 25 C94 28 99 44 97 62 C93 50 86 43 74 40 C62 38 50 42 41 35 C35 41 28 50 24 62 Z" fill="${o.hair}"/>
-       <path d="M24 60 C21 80 23 96 30 106 C31 92 31 76 33 64 Z M96 60 C99 80 97 96 90 106 C89 92 89 76 87 64 Z" fill="${o.hair}"/>
-       <path d="M46 30 Q60 34 76 33" stroke="${o.hi}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>`;
+    ? `<path d="M22 92 C15 52 30 23 60 23 C90 23 105 52 98 92 L90 92 C90 72 89 60 87 51 Q81 56 75 51 Q68 57 60 51 Q52 57 45 51 Q39 56 33 51 C31 60 30 72 30 92 Z" fill="${o.hair}"/>
+       <path d="M40 31 Q55 25 72 28" stroke="${o.hi}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".75"/>`
+    : `<path d="M22 84 C16 52 30 23 60 23 C90 23 104 52 98 84 L91 84 C91 68 90 57 86 49 C77 46 67 40 58 34 C52 41 42 46 34 51 C31 60 29 72 29 84 Z" fill="${o.hair}"/>
+       <path d="M44 30 Q58 27 74 32" stroke="${o.hi}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".75"/>`;
   const hat = `<g class="hat">
     <path d="M27 20 C30 -4 66 -12 86 0 C98 7 104 18 107 31 C101 24 96 21 91 21 Z" fill="${red}"/>
     <path d="M27 20 C36 6 54 0 70 2 C60 8 50 14 46 20 Z" fill="${redDk}" opacity=".3"/>
     <rect x="21" y="15" width="78" height="13" rx="6.5" fill="${fur}"/>
     <rect x="21" y="22" width="78" height="6" rx="3" fill="${furSh}"/>
     <circle cx="108" cy="33" r="7.5" fill="${fur}"/><circle cx="110" cy="31" r="2.6" fill="#fff"/></g>`;
-  return `<g transform="translate(${o.x} 0)">${backHair}${legs}${dress}${face}${front}${outer}${inner}${hat}</g>`;
+  return `<g class="girl" transform="translate(${o.x} 0)">${backHair}${legs}${dress}${face}${front}${outer}${inner}${hat}</g>`;
 }
 const CHIBI_SVG = `<svg viewBox="-6 -4 236 180" xmlns="http://www.w3.org/2000/svg">
   ${chibiGirl({ x: 0, side: 'left', hair: '#9a3e2b', hi: '#c0614a', long: false, sleeves: false })}
@@ -445,6 +470,41 @@ const CHIBI_SVG = `<svg viewBox="-6 -4 236 180" xmlns="http://www.w3.org/2000/sv
   <path d="M110 100 c-3 -4 -9 -2 -7 3 c1 3 7 6 7 6 c0 0 6 -3 7 -6 c2 -5 -4 -7 -7 -3z" fill="#ff5fa2" class="hand-heart"/>
 </svg>`;
 $('#frolic').innerHTML = CHIBI_SVG;
+
+/* Frolic: dash to random spots around the title screen, behind the words, and
+   change kawaii faces every 3 seconds. */
+(function frolic() {
+  const el = $('#frolic'), girls = [...el.querySelectorAll('.girl')];
+  const nE = girls[0].querySelectorAll('.expr').length;
+  const setFace = (g, i) => g.querySelectorAll('.expr').forEach(e => { e.style.display = +e.dataset.i === i ? '' : 'none'; });
+  let faces = [0, 0];
+  setInterval(() => {
+    const together = Math.random() < 0.3, a = Math.floor(Math.random() * nE);
+    faces = [a, together ? a : (a + 1 + Math.floor(Math.random() * (nE - 1))) % nE];
+    girls.forEach((g, k) => setFace(g, faces[k]));
+  }, 3000);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const W = () => el.offsetWidth, H = () => el.offsetHeight;
+  let x = 40, y = innerHeight - 200, tx = x, ty = y, last = performance.now(), dir = 1, pause = 0;
+  const pick = () => {
+    tx = Math.random() * Math.max(1, innerWidth - W());
+    ty = 50 + Math.random() * Math.max(1, innerHeight - H() - 60);
+  };
+  pick();
+  (function step(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if ($('#screen-title').classList.contains('active')) {
+      if (pause > 0) pause -= dt;
+      else {
+        const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy), v = 340 * dt;
+        if (d < v) { x = tx; y = ty; pick(); if (Math.random() < 0.25) pause = 0.4 + Math.random() * 0.6; }
+        else { x += dx / d * v; y += dy / d * v; if (Math.abs(dx) > 4) dir = dx < 0 ? -1 : 1; }
+      }
+      el.style.transform = `translate(${x}px, ${y}px) scaleX(${dir})`;
+    }
+    requestAnimationFrame(step);
+  })(last);
+})();
 (function buildLogo() {
   const text = 'The Christmas|Photobooth ☆';
   const colors = ['#e8394d', '#ff5fa2', '#1f9d55', '#f0a818', '#e8394d', '#3ddc97'];
