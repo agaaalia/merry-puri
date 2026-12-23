@@ -797,10 +797,10 @@ function buildStamps(sub) {
   ed.sub = sub;
   $$('.sub-tabs button').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
   const g = $('#stamp-grid');
-  const words = sub === 'greet' || sub === 'pop';
+  const words = ['greet', 'family', 'pop'].includes(sub);
   g.className = 'stamp-grid' + (words ? ' words' : '');
   $('#words-fonts').classList.toggle('hidden', !words);
-  if (sub === 'kawaii' || sub === 'festive') {
+  if (sub === 'kawaii' || sub === 'festive' || sub === 'vintage') {
     g.innerHTML = STICKER_DEFS.filter(d => d.cat === sub).map(d => `<button data-id="${d.id}"><img src="${STICKERS[d.id].url}" alt="${d.id}"></button>`).join('');
     $$('button', g).forEach(b => b.onclick = () => addItem({ kind: 'img', id: b.dataset.id }));
   } else {

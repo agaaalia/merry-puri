@@ -373,9 +373,133 @@ STICKER_DEFS.push(...NEW_STICKERS);
 const KAWAII_IDS = new Set(['blush', 'sparkle', 'heart', 'star', 'snowman']);
 STICKER_DEFS.forEach(d => { d.cat = d.cat || (KAWAII_IDS.has(d.id) ? 'kawaii' : 'festive'); });
 
+
+/* ---------- vintage: Christmas postage stamps + rubber ink stamps ---------- */
+const VINTAGE_STICKERS = (() => {
+  const SERIF = "Georgia, 'Times New Roman', serif", TYPE = "'American Typewriter', 'Courier New', Courier, monospace";
+  const art = (id, cx, cy, size) => {
+    const d = STICKER_DEFS.find(x => x.id === id); if (!d) return '';
+    const s = size / Math.max(d.w, d.h);
+    return `<g filter="url(#aged)"><g transform="translate(${(cx - d.w * s / 2).toFixed(1)} ${(cy - d.h * s / 2).toFixed(1)}) scale(${s.toFixed(4)})">${d.svg}</g></g>`;
+  };
+  const AGED = `<filter id="aged" x="-10%" y="-10%" width="120%" height="120%"><feColorMatrix type="matrix" values="0.62 0.28 0.08 0 0.04  0.16 0.68 0.1 0 0.02  0.1 0.2 0.52 0 0.02  0 0 0 1 0"/></filter>`;
+  const PAPER = `<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.12  0 0 0 0.9 -0.35"/><feComposite in2="SourceGraphic" operator="in"/></filter>`;
+  // ink that skips a little, like a real rubber stamp
+  const INK = (seed = 3) => `<filter id="ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="${seed}" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -4.2 3.25" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in"/></filter>`;
+
+  const fitSize = (t, room, max) => Math.min(max, room / (t.length * 0.74)).toFixed(1);
+  function postage({ id, w = 170, h = 214, bg, ink, artId, top, band, value, cancel = false }) {
+    let holes = '';
+    const r = 6.2, step = 15.5;
+    for (let x = step / 2; x < w; x += step) holes += `<circle cx="${x.toFixed(1)}" cy="0" r="${r}"/><circle cx="${x.toFixed(1)}" cy="${h}" r="${r}"/>`;
+    for (let y = step / 2; y < h; y += step) holes += `<circle cx="0" cy="${y.toFixed(1)}" r="${r}"/><circle cx="${w}" cy="${y.toFixed(1)}" r="${r}"/>`;
+    const waves = cancel ? `<g filter="url(#ink)" opacity=".72" fill="none" stroke="#2f3550" stroke-width="3.2">${[0, 1, 2, 3, 4].map(k => {
+      const y = 52 + k * 11; let d = `M ${w * 0.6} ${y}`; for (let x = w * 0.6; x <= w + 6; x += 9) d += ` Q ${x + 4.5} ${y + (Math.floor(x / 9) % 2 ? -5 : 5)} ${x + 9} ${y}`; return `<path d="${d}"/>`;
+    }).join('')}</g>` : '';
+    return { id, cat: 'vintage', w, h, svg: `
+<defs>${AGED}${PAPER}${INK(11)}<mask id="perf"><rect width="${w}" height="${h}" fill="#fff"/><g fill="#000">${holes}</g></mask></defs>
+<g mask="url(#perf)">
+  <rect width="${w}" height="${h}" fill="#fbf3e1"/>
+  <rect x="13" y="13" width="${w - 26}" height="${h - 26}" fill="${bg}" stroke="${ink}" stroke-width="3"/>
+  <rect x="18" y="18" width="${w - 36}" height="${h - 36}" fill="none" stroke="${ink}" stroke-width="1" opacity=".6"/>
+  ${art(artId, w / 2, h * 0.47, w * 0.6)}
+  <text x="${w / 2}" y="36" text-anchor="middle" font-family="${SERIF}" font-size="${fitSize(top, w - 44, 12.5)}" font-weight="700" letter-spacing="1.2" fill="${ink}">${top}</text>
+  <rect x="13" y="${h - 50}" width="${w - 26}" height="24" fill="${ink}"/>
+  <text x="${w / 2}" y="${h - 33}" text-anchor="middle" font-family="${SERIF}" font-size="${fitSize(band, w - 44, 12.5)}" font-weight="700" letter-spacing="1" fill="#fbf3e1">${band}</text>
+  <text x="${w - 24}" y="${h - 58}" text-anchor="end" font-family="${SERIF}" font-size="17" font-weight="700" fill="${ink}">${value}</text>
+  <rect width="${w}" height="${h}" filter="url(#grain)" opacity=".5"/>
+</g>
+${waves}` };
+  }
+
+  const today = new Date(), MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][today.getMonth()];
+  const arcText = (pid, cx, cy, rr, top, text, size, color, font = SERIF) => {
+    const d = top ? `M ${cx - rr} ${cy} A ${rr} ${rr} 0 0 1 ${cx + rr} ${cy}` : `M ${cx - rr} ${cy} A ${rr} ${rr} 0 0 0 ${cx + rr} ${cy}`;
+    return `<path id="${pid}" d="${d}" fill="none"/><text font-family="${font}" font-size="${size}" font-weight="700" letter-spacing="2" fill="${color}"><textPath href="#${pid}" startOffset="50%" text-anchor="middle">${text}</textPath></text>`;
+  };
+
+  return [
+    postage({ id: 'p_tree', bg: '#e6dcbc', ink: '#2f5d46', artId: 'tree', top: 'CHRISTMAS', band: 'NOËL · ' + today.getFullYear(), value: '5¢' }),
+    postage({ id: 'p_santa', bg: '#f0d9c2', ink: '#a8323a', artId: 'santa', top: 'NORTH POLE POST', band: "SEASON'S GREETINGS", value: '25¢', cancel: true }),
+    postage({ id: 'p_reindeer', bg: '#d6e2e3', ink: '#27416a', artId: 'reindeer', top: 'VIA SLEIGH', band: 'AIR MAIL', value: '10¢' }),
+    postage({ id: 'p_snowman', bg: '#e2ebea', ink: '#2c5f6b', artId: 'snowman', top: 'WINTER MAIL', band: 'JOY · PEACE', value: '3¢', cancel: true }),
+    postage({ id: 'p_wreath', bg: '#f1e4c4', ink: '#9b2f36', artId: 'wreath', top: 'HAPPY HOLIDAYS', band: 'FROM OUR FAMILY', value: '8¢' }),
+    postage({ id: 'p_candle', bg: '#eee0bd', ink: '#8a5a1c', artId: 'candle', top: 'PEACE ON EARTH', band: 'SILENT NIGHT', value: '2¢' }),
+    { id: 'i_postmark', cat: 'vintage', w: 300, h: 176, svg: `
+<defs>${INK(5)}</defs>
+<g filter="url(#ink)" fill="none" stroke="#2f3a66">
+  <circle cx="88" cy="88" r="78" stroke-width="5"/><circle cx="88" cy="88" r="56" stroke-width="2.5"/>
+  ${[0, 1, 2, 3, 4].map(k => { const y = 40 + k * 24; let d = `M 172 ${y}`; for (let x = 172; x < 296; x += 16) d += ` Q ${x + 8} ${y + (Math.floor(x / 16) % 2 ? -9 : 9)} ${x + 16} ${y}`; return `<path d="${d}" stroke-width="4.5"/>`; }).join('')}
+  <g stroke="none" fill="#2f3a66">
+    ${arcText('pmT', 88, 88, 66, true, 'NORTH POLE', 15, '#2f3a66')}
+    ${arcText('pmB', 88, 88, 72, false, "SANTA'S WORKSHOP", 12, '#2f3a66')}
+    <text x="88" y="80" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="17">${MON}</text>
+    <text x="88" y="104" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="26">${today.getDate()}</text>
+    <text x="88" y="122" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="13">${today.getFullYear()}</text>
+  </g>
+</g>` },
+    { id: 'i_approved', cat: 'vintage', w: 270, h: 140, svg: `
+<defs>${INK(8)}</defs>
+<g filter="url(#ink)" transform="rotate(-7 135 70)">
+  <rect x="14" y="22" width="242" height="96" rx="12" fill="none" stroke="#c4232f" stroke-width="6"/>
+  <rect x="24" y="32" width="222" height="76" rx="7" fill="none" stroke="#c4232f" stroke-width="2.5"/>
+  <text x="135" y="78" text-anchor="middle" font-family="${TYPE}" font-weight="900" stroke-width="1.2" font-size="38" letter-spacing="3" fill="#c4232f" stroke="#c4232f" textLength="196" lengthAdjust="spacingAndGlyphs">APPROVED</text>
+  <text x="135" y="100" text-anchor="middle" font-family="${TYPE}" font-weight="900" stroke-width="1.2" font-size="15" letter-spacing="3" fill="#c4232f" stroke="#c4232f">★ BY SANTA ★</text>
+</g>` },
+    { id: 'i_nice', cat: 'vintage', w: 210, h: 210, svg: `
+<defs>${INK(13)}</defs>
+<g filter="url(#ink)" transform="rotate(8 105 105)">
+  <circle cx="105" cy="105" r="94" fill="none" stroke="#1f7a4a" stroke-width="6"/><circle cx="105" cy="105" r="62" fill="none" stroke="#1f7a4a" stroke-width="3"/>
+  ${arcText('nT', 105, 105, 74, true, '★ OFFICIAL ★', 17, '#1f7a4a')}
+  ${arcText('nB', 105, 105, 82, false, 'CERTIFIED', 17, '#1f7a4a')}
+  <text x="105" y="100" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="30" fill="#1f7a4a">NICE</text>
+  <text x="105" y="126" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="20" letter-spacing="2" fill="#1f7a4a">LIST ✓</text>
+</g>` },
+    { id: 'i_naughty', cat: 'vintage', w: 260, h: 120, svg: `
+<defs>${INK(17)}</defs>
+<g filter="url(#ink)" transform="rotate(-5 130 60)">
+  <rect x="12" y="16" width="236" height="88" fill="none" stroke="#b3202c" stroke-width="7"/>
+  <text x="130" y="62" text-anchor="middle" font-family="${TYPE}" font-weight="900" stroke-width="1.2" font-size="34" letter-spacing="4" fill="#b3202c" stroke="#b3202c" textLength="200" lengthAdjust="spacingAndGlyphs">NAUGHTY</text>
+  <text x="130" y="88" text-anchor="middle" font-family="${TYPE}" font-weight="900" stroke-width="1.2" font-size="15" letter-spacing="4" fill="#b3202c" stroke="#b3202c">LIST · ${today.getFullYear()}</text>
+</g>` },
+    { id: 'i_dontopen', cat: 'vintage', w: 270, h: 130, svg: `
+<defs>${INK(21)}</defs>
+<g filter="url(#ink)" transform="rotate(4 135 65)">
+  <rect x="12" y="14" width="246" height="102" fill="none" stroke="#7a3a1f" stroke-width="4" stroke-dasharray="14 6"/>
+  <text x="135" y="58" text-anchor="middle" font-family="${TYPE}" font-weight="900" stroke-width="1.2" font-size="27" letter-spacing="2" fill="#7a3a1f" stroke="#7a3a1f" textLength="214" lengthAdjust="spacingAndGlyphs">DO NOT OPEN</text>
+  <text x="135" y="94" text-anchor="middle" font-family="${TYPE}" font-weight="900" stroke-width="1.2" font-size="23" letter-spacing="2" fill="#7a3a1f" stroke="#7a3a1f" textLength="200" lengthAdjust="spacingAndGlyphs">UNTIL DEC 25</text>
+</g>` },
+    { id: 'i_love', cat: 'vintage', w: 250, h: 160, svg: `
+<defs>${INK(27)}</defs>
+<g filter="url(#ink)" transform="rotate(-6 125 80)">
+  <ellipse cx="125" cy="80" rx="114" ry="68" fill="none" stroke="#8c2f5a" stroke-width="5"/>
+  <ellipse cx="125" cy="80" rx="102" ry="56" fill="none" stroke="#8c2f5a" stroke-width="2"/>
+  <text x="125" y="72" text-anchor="middle" font-family="${SERIF}" font-style="italic" font-weight="700" font-size="25" fill="#8c2f5a">Made with Love</text>
+  <text x="125" y="104" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="15" letter-spacing="3" fill="#8c2f5a">♥ FAMILY ${today.getFullYear()} ♥</text>
+</g>` },
+    { id: 'i_airmail', cat: 'vintage', w: 280, h: 110, svg: `
+<defs>${INK(31)}<pattern id="am" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="28" fill="#c4232f"/><rect x="14" width="9" height="28" fill="#27416a"/></pattern></defs>
+<rect x="4" y="4" width="272" height="102" rx="4" fill="url(#am)"/>
+<rect x="16" y="16" width="248" height="78" fill="#fbf3e1"/>
+<g filter="url(#ink)">
+  <text x="140" y="52" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="24" letter-spacing="3" fill="#27416a">PAR AVION</text>
+  <text x="140" y="80" text-anchor="middle" font-family="${TYPE}" font-weight="900" stroke-width="1.2" font-size="16" letter-spacing="3" fill="#c4232f" stroke="#c4232f">VIA SANTA'S SLEIGH</text>
+</g>` },
+    { id: 'i_seal', cat: 'vintage', w: 180, h: 180, svg: `
+<defs><radialGradient id="wax" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#e2505a"/><stop offset=".55" stop-color="#b3202c"/><stop offset="1" stop-color="#7d1119"/></radialGradient></defs>
+<path d="M90 8 C112 10 122 4 138 18 C156 30 150 44 166 60 C178 78 168 92 172 110 C174 132 158 140 148 156 C132 174 116 166 98 174 C78 180 66 168 48 164 C26 156 26 140 14 124 C4 104 14 90 10 72 C8 50 24 42 34 28 C50 10 68 6 90 8 Z" fill="url(#wax)"/>
+<circle cx="90" cy="90" r="54" fill="none" stroke="#7d1119" stroke-width="4" opacity=".7"/>
+<circle cx="90" cy="90" r="54" fill="none" stroke="#f07a82" stroke-width="2" opacity=".5" transform="translate(-1.5 -1.5)"/>
+<path d="${starPath(90, 90, 32, 13)}" fill="#8f1520" opacity=".85"/>
+<path d="${starPath(88.5, 88.5, 32, 13)}" fill="none" stroke="#f58a92" stroke-width="2" opacity=".55"/>
+<ellipse cx="62" cy="50" rx="16" ry="8" fill="#fff" opacity=".25" transform="rotate(-30 62 50)"/>` },
+  ];
+})();
+STICKER_DEFS.push(...VINTAGE_STICKERS);
+
 /* Word stamps. "\n" breaks a phrase onto two lines. */
 const WORD_STAMPS = (() => {
-  const R = '#e8394d', P = '#ff5fa2', G = '#1f9d55', Y = '#f0a818', B = '#3b5bdb', S = '#4fc3f7', V = '#9b5de5', K = '#5a2a3a', O = '#ff9f43';
+  const R = '#e8394d', P = '#ff5fa2', G = '#1f9d55', Y = '#f0a818', B = '#3b5bdb', S = '#4fc3f7', V = '#9b5de5', O = '#ff9f43';
   const greet = [
   // greetings
   ['Merry Xmas!', R], ['メリクリ☆', P], ['HO HO HO', G], ['Merry\n& Bright', Y], ['Happy\nHolidays', B],
@@ -383,7 +507,7 @@ const WORD_STAMPS = (() => {
   ['Let it snow!', B], ['Snow much fun', S], ["'Tis the season", R], ['Joy ✦', Y], ['Peace & Love', V],
   ["Santa's\nfavourite", R], ["I'm on Santa's\nnice list ✓", G], ["I'm on Santa's\nnaughty list", R], ['Naughty\nor nice?', V],
   ['Dear Santa...', B], ['Cookies\nfor Santa', O], ['Elf Squad', G], ['Sleigh all day', R], ['Xmas szn ❄', S],
-  ['Cozy szn', O], ['Oh what fun!', P], ['Best Xmas\nEver', B], ['Family ♡', R], ['Besties ♡', P],
+  ['Cozy szn', O], ['Oh what fun!', P], ['Best Xmas\nEver', B], ['Besties ♡', P],
   ['Under the\nmistletoe', G], ['Believe ✦', Y], ['Kawaii♡', P], ['さいこう!', V], ['2026', Y],
   ];
   const pop = [
@@ -391,12 +515,20 @@ const WORD_STAMPS = (() => {
   ['Jingle Bell Rock', R], ["Rockin' around\nthe tree", G], ['Santa Tell Me', V], ['Underneath\nthe Tree', G],
   ['Mistletoe ♡', P], ['Feliz Navidad ♪', O], ['Holly Jolly\nChristmas', G], ["Baby it's\ncold outside", B],
   ['Most wonderful\ntime of the year', Y], ['Walking in a\nwinter wonderland', S], ['Deck the halls', R], ['Silent night ✦', V],
-  ['SANTA!\nI know him!', R], ['Son of a\nnutcracker!', G], ['Keep the change,\nya filthy animal', K],
-  ['Bah humbug', K], ["You're a mean one", G], ['Grinch mode: OFF', G], ['In my\nfestive era', P],
+  ['SANTA!\nI know him!', R], ['Grinch mode: OFF', G], ['In my\nfestive era', P],
   ['Merry Swiftmas', V], ['Very demure,\nvery festive', P], ['Merry Rizzmas', B], ['Main character\nenergy ✦', Y],
   ['Elf on the\nshelfie', R], ['Ho ho hold up', V], ['Slay bells\nringing', P],
   ];
-  return [...greet.map(([text, color]) => ({ text, color, cat: 'greet' })), ...pop.map(([text, color]) => ({ text, color, cat: 'pop' }))];
+  const family = [
+    ['Family ♡', R], ['Brother\n& Sister', B], ['Sisters ♡', P], ['Brothers', G], ['Siblings ♡', V],
+    ['Big Sis', P], ['Lil Sis', P], ['Big Bro', B], ['Lil Bro', B], ['Sibling Squad', Y],
+    ['Mom & Dad ♡', R], ['Mum & Dad ♡', R], ['Grandma ♡', P], ['Grandpa ♡', B], ['Love you, Mom', R],
+    ['Love you, Dad', B], ['Cousins Crew', G], ['The whole fam', Y], ['Christmas\nwith the fam', R], ['Home for\nChristmas', G],
+    ['Together ♡', P], ['Family is\neverything', R], ['Best family\never', B], ['Family photo\n' + new Date().getFullYear(), Y], ['Matching PJs', G],
+    ['Merry Christmas\nfrom our family', R], ['Made with love ♡', P], ['Forever family ♡', V], ['Our first\nChristmas', Y], ['Home sweet home', G],
+  ];
+  const tag = (list, cat) => list.map(([text, color]) => ({ text, color, cat }));
+  return [...tag(greet, 'greet'), ...tag(family, 'family'), ...tag(pop, 'pop')];
 })();
 
 /* Preload sticker images */

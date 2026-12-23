@@ -70,7 +70,7 @@ const MOODS = [
     bubble: ['kirakira'], words: ['Let it snow!', 'Snow much fun', 'Walking in a\nwinter wonderland', "Baby it's\ncold outside", 'Xmas szn ❄'],
     jp: ['ゆき☆', 'メリクリ☆', 'さむい!'], font: ['festive', 'pop'], color: ['#3b5bdb', '#4fc3f7'],
     pen: ['#9fd8ff', '#7aa7ff', '#bfe9ff'], garland: 'neon', halo: 'snow', bulbs: ['#9fe3ff', '#ffffff', '#c9d8ff', '#7aa7ff'] },
-  { id: 'santa', kw: ['santa', 'claus', 'ho ho', 'elf', 'elves', 'north pole', 'sleigh', 'naughty', 'nice', 'list'],
+  { id: 'santa', mail: true, kw: ['santa', 'claus', 'ho ho', 'elf', 'elves', 'north pole', 'sleigh', 'naughty', 'nice', 'list'],
     hats: ['hat', 'hat', 'elfhat'], doodle: ['horns', 'halo', 'sparkMarks'],
     stick: ['santa', 'present', 'bells', 'candy', 'stocking'], row: ['present', 'santa', 'reindeer', 'candy', 'bells', 'cookie'],
     hang: ['stocking', 'candy', 'ornament', 'bells', 'present', 'star'], corner: ['santa', 'present', 'reindeer'],
@@ -84,7 +84,7 @@ const MOODS = [
     bubble: ['kirakira'], words: ['Oh deer!', 'Rudolph Crew', "Rockin' around\nthe tree", 'Jingle Bell Rock'],
     jp: ['メリクリ☆', 'トナカイ♡'], font: ['festive', 'pop'], color: ['#a0582a', '#e8394d'],
     pen: ['#c98a5a', '#ff4d5e', '#ffd93d'], garland: 'neon', halo: 'stars', bulbs: ['#ff5f6d', '#ffd93d', '#ff9f43'] },
-  { id: 'cozy', kw: ['cozy', 'cosy', 'warm', 'cocoa', 'hot chocolate', 'fireplace', 'home', 'hygge', 'blanket', 'candle', 'sweater', 'pajama', 'pyjama'],
+  { id: 'cozy', mail: true, kw: ['cozy', 'cosy', 'warm', 'cocoa', 'hot chocolate', 'fireplace', 'home', 'hygge', 'blanket', 'candle', 'sweater', 'pajama', 'pyjama'],
     hats: ['hat', 'elfhat'], doodle: ['blushHatch', 'sparkMarks', 'hearts'],
     stick: ['cocoa', 'candle', 'cookie', 'stocking', 'mitten'], row: ['cocoa', 'cookie', 'candle', 'mitten', 'stocking'],
     hang: ['stocking', 'mitten', 'cookie', 'star', 'ornament'], corner: ['cocoa', 'cookie', 'candle'],
@@ -102,7 +102,7 @@ const MOODS = [
     hats: ['hat', 'bowpink'], doodle: ['blushHatch', 'hearts'],
     stick: ['shortcake', 'cookie', 'candy', 'ginger', 'dango'], row: ['ginger', 'cookie', 'candy', 'shortcake', 'dango', 'onigiri'],
     hang: ['candy', 'ginger', 'cookie', 'star', 'heart'], corner: ['ginger', 'shortcake', 'cookie'],
-    bubble: ['chu', 'kawaii'], words: ['Cookies\nfor Santa', 'Sweet Xmas', 'Sugar rush!', 'Son of a\nnutcracker!'],
+    bubble: ['chu', 'kawaii'], words: ['Cookies\nfor Santa', 'Sweet Xmas', 'Sugar rush!'],
     jp: ['おいしい♡', 'メリクリ☆'], font: ['pop', 'gal'], color: ['#e8394d', '#8d5a3b'],
     pen: ['#ff5fa2', '#ff9f43', '#3ddc97'], garland: 'rainbow', halo: 'hearts', bulbs: ['#ff5f6d', '#ffffff', '#3ddc97', '#ff8fc1'] },
   { id: 'animals', kw: ['animal', 'pet', 'puppy', 'dog', 'cat', 'panda', 'penguin', 'bear', 'shiba', 'zoo'],
@@ -123,10 +123,24 @@ const MOODS = [
     hats: ['heartglasses', 'antlers', 'bunnyears', 'hat'], doodle: ['horns', 'whiskers', 'sparkMarks', 'crown'],
     stick: ['heartglasses', 'candy', 'present', 'star', 'sparkle'], row: ['present', 'candy', 'star', 'cookie', 'ginger'],
     hang: ['candy', 'present', 'star', 'stocking', 'ornament'], corner: ['present', 'ginger', 'snowman'],
-    bubble: ['chu', 'kirakira', 'kawaii'], words: ["It's tiiime ❄", 'Keep the change,\nya filthy animal', 'Merry Rizzmas', 'Ho ho hold up', 'Merry Swiftmas', 'Grinch mode: OFF', 'Slay bells\nringing'],
+    bubble: ['chu', 'kirakira', 'kawaii'], words: ["It's tiiime ❄", 'Merry Rizzmas', 'Ho ho hold up', 'Merry Swiftmas', 'Grinch mode: OFF', 'Slay bells\nringing'],
     jp: ['さいこう!', 'ウケる!', 'メリクリ☆'], font: ['pop', 'festive'], color: ['#9b5de5', '#3b5bdb', '#e8394d'],
     pen: ['#3ddc97', '#ffd93d', '#ff5fa2', '#4fc3f7'], garland: 'rainbow', halo: 'stars', bulbs: ['#ff5f6d', '#ffd93d', '#3ddc97', '#4fc3f7', '#ff8fc1'] },
-  { id: 'classic', kw: ['tree', 'present', 'gift', 'ornament', 'wreath', 'festive', 'traditional', 'red', 'green', 'holly', 'jolly', 'christmas', 'xmas', 'merry'],
+  { id: 'family', kw: ['family', 'fam', 'brother', 'brothers', 'sister', 'sisters', 'sibling', 'siblings', 'mom', 'mum', 'dad', 'parents', 'grandma', 'grandpa', 'granny', 'cousin', 'cousins', 'kids'],
+    hats: ['hat', 'elfhat', 'antlers', 'hat'], doodle: ['hearts', 'halo', 'sparkMarks'], mail: true,
+    stick: ['heart', 'present', 'tree', 'i_love', 'p_wreath'], row: ['present', 'heart', 'tree', 'stocking', 'cookie'],
+    hang: ['stocking', 'heart', 'ornament', 'star', 'candy'], corner: ['p_wreath', 'present', 'i_love', 'tree'],
+    bubble: ['chu'], words: ['Family ♡', 'Brother\n& Sister', 'Siblings ♡', 'Christmas\nwith the fam', 'Home for\nChristmas', 'Family is\neverything', 'Merry Christmas\nfrom our family', 'Together ♡'],
+    jp: ['かぞく♡', 'メリクリ☆', 'だいすき♡'], font: ['script', 'pop', 'serif'], color: ['#e8394d', '#1f9d55', '#3b5bdb'],
+    pen: ['#ff4d5e', '#ffd93d', '#ffffff'], garland: 'glitter', halo: 'hearts', bulbs: ['#ff5f6d', '#ffd93d', '#3ddc97', '#ffffff'] },
+  { id: 'vintage', kw: ['vintage', 'retro', 'postage', 'post', 'mail', 'letter', 'stamp', 'stamps', 'postcard', 'nostalgic', 'old school', 'antique'],
+    hats: ['hat', 'elfhat'], doodle: ['sparkMarks', 'halo'], mail: true,
+    stick: ['p_tree', 'p_santa', 'p_reindeer', 'p_snowman', 'p_candle', 'i_seal'], row: ['p_tree', 'p_santa', 'p_reindeer', 'p_snowman', 'p_wreath', 'p_candle'],
+    hang: ['ornament', 'bells', 'star', 'candy'], corner: ['p_santa', 'p_tree', 'p_reindeer', 'p_snowman', 'i_seal', 'i_approved'],
+    bubble: [], words: ["Season's\nGreetings", 'Merry Christmas\nfrom our family', 'Joyeux Noël', 'Peace & Love', 'Home for\nChristmas', 'Silent night ✦'],
+    jp: ['メリークリスマス'], font: ['serif', 'script'], color: ['#a8323a', '#2f5d46', '#27416a'],
+    pen: ['#e8c27a', '#ffffff', '#d98b8b'], garland: 'glitter', halo: 'stars', bulbs: ['#ffd27a', '#fff3a6', '#ffb36b'] },
+  { id: 'classic', mail: true, kw: ['tree', 'present', 'gift', 'ornament', 'wreath', 'festive', 'traditional', 'red', 'green', 'holly', 'jolly', 'christmas', 'xmas', 'merry'],
     hats: ['hat', 'elfhat', 'antlers'], doodle: ['sparkMarks', 'halo', 'redNose'],
     stick: ['tree', 'present', 'ornament', 'wreath', 'holly', 'bells', 'candy'], row: ['ornament', 'present', 'tree', 'bells', 'candy', 'stocking'],
     hang: ['ornament', 'stocking', 'candy', 'bells', 'star'], corner: ['tree', 'present', 'wreath'],
@@ -160,7 +174,7 @@ function Builder(ph, plan, r, idx) {
   const f = CH / 960, faces = findFaces(ph);
   const items = [], strokes = [], taken = [];
   const pick = a => a[Math.floor(r() * a.length)];
-  const mix = key => { const m = r() < 0.7 ? plan.main : pick(plan.moods); return m[key]?.length ? m[key] : plan.main[key]; };
+  const mix = key => { const m = r() < 0.7 ? plan.main : pick(plan.moods); return m[key]?.length ? m[key] : (plan.main[key] || []); };
   const used = new Set();
   const fresh = pool => { for (let k = 0; k < 10; k++) { const v = pick(pool); if (!used.has(v)) { used.add(v); return v; } } return pick(pool); };
   // keep-out boxes: each face plus room above it for hats
@@ -173,6 +187,7 @@ function Builder(ph, plan, r, idx) {
     f, faces, r, pick, mix, fresh, idx, items, strokes,
     sticker(id, x, y, px, rot = (r() - 0.5) * 0.5, keep = true) {
       if (!STICKERS[id]) return null;
+      if (/^[pi]_/.test(id)) { px = Math.min(px * 1.7, CH * 0.4); rot *= 0.6; } // postage & ink stamps need room to be read
       const it = { kind: 'img', id, x, y, r: rot, magic: true };
       const sz = itemSize(it); it.s = px / Math.max(sz.w, sz.h);
       items.push(it); if (keep) taken.push(boxOf(x, y, sz.w * it.s, sz.h * it.s));
@@ -407,6 +422,16 @@ const PARTS = {
     B.stroke(shape(CW * 0.09, CH * 0.11, CH * 0.06, -0.3), 'neon', col, 7 * B.f);
     B.stroke(shape(CW * 0.91, CH * 0.89, CH * 0.06, 0.3), 'neon', col, 7 * B.f);
   },
+  // a little pile of vintage postage stamps with an ink postmark over them
+  mail(B) {
+    const left = B.faces.length ? B.faces.reduce((s, f) => s + f.c.x, 0) / B.faces.length > CW / 2 : B.r() < 0.5;
+    const sp = B.spot([[left ? 0.14 : 0.86, 0.78], [left ? 0.14 : 0.86, 0.22], [left ? 0.86 : 0.14, 0.78]], CH * 0.42, CH * 0.36);
+    const stamps = ['p_tree', 'p_santa', 'p_reindeer', 'p_snowman', 'p_wreath', 'p_candle'].sort(() => B.r() - 0.5);
+    const px = CH * 0.2, dir = sp.x < CW / 2 ? 1 : -1;
+    B.sticker(stamps[0], sp.x - dir * px * 0.28, sp.y + px * 0.08, px, -0.22 * dir);
+    B.sticker(stamps[1], sp.x + dir * px * 0.32, sp.y - px * 0.12, px, 0.16 * dir);
+    B.sticker(B.pick(['i_postmark', 'i_postmark', 'i_approved', 'i_dontopen']), sp.x + dir * px * 0.15, sp.y + px * 0.38, px * 1.35, (B.r() - 0.5) * 0.3);
+  },
   // face things: hats/ears stickers and neon doodles, plus a speech bubble
   faces(B, { doodle = 0.45, bubble = 0.6 } = {}) {
     if (!B.faces.length) return false;
@@ -420,7 +445,7 @@ const PARTS = {
         if (B.r() < 0.5) DOODLES.blushHatch(B, fc);
       }
     });
-    if (B.r() < bubble) {
+    if (B.r() < bubble && B.mix('bubble').length) {
       const fc = B.faces[0], side = fc.c.x > CW / 2 ? -1 : 1, p = B.fp(fc, side * 1.05, 0.55);
       B.sticker(B.pick(B.mix('bubble')), Math.max(CH * 0.1, Math.min(CW - CH * 0.1, p.x)), Math.max(CH * 0.08, p.y), CH * 0.15, side * 0.2);
     }
@@ -436,7 +461,9 @@ const RECIPES = [
   B => { PARTS.caption(B, { prefer: 'top' }); PARTS.halo(B); PARTS.faces(B, { doodle: 0.5, bubble: 0 }); PARTS.confetti(B); }, // snow halo
   B => { PARTS.border(B); PARTS.faces(B, { doodle: 0.6 }); PARTS.caption(B); },                                 // glowing border
   B => { PARTS.lights(B); PARTS.corners(B); PARTS.faces(B, { doodle: 0.3, bubble: 0.3 }); PARTS.caption(B, { prefer: 'bottom' }); },
+  B => { PARTS.mail(B); PARTS.faces(B, { doodle: 0.25, bubble: 0.2 }); PARTS.caption(B); if (B.r() < 0.6) PARTS.confetti(B); }, // vintage post
 ];
+const MAIL_RECIPE = RECIPES.length - 1;
 
 /* ---------------- run ---------------- */
 ed.magicRun = 0;
@@ -468,7 +495,9 @@ async function magicDecorate() {
     const r = rng(ed.magicRun * 31 + Date.now() % 997);
     const plan = magicPlan(prompt, r);
     const targets = $('#magic-all').checked ? state.photos.map((_, i) => i) : [ed.idx];
-    const order = RECIPES.map((_, i) => i).sort(() => r() - 0.5);
+    const mail = plan.moods.some(x => x.mail), vintage = plan.main.id === 'vintage';
+    let order = RECIPES.map((_, i) => i).filter(i => i !== MAIL_RECIPE || mail).sort(() => r() - 0.5);
+    if (vintage) order = [MAIL_RECIPE, ...order.filter(i => i !== MAIL_RECIPE)];
     targets.forEach((i, k) => { decoratePhoto(state.photos[i], plan, i, ed.magicRun, order[(k + (targets.length === 1 ? ed.magicRun : 0)) % order.length]); updateThumb(i); });
     ed.selected = null; markDirty();
     const found = targets.some(i => state.photos[i].faces?.length);
