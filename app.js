@@ -1,4 +1,4 @@
-/* Merry Puri ☆ — Christmas purikura-style photo booth */
+/* The Christmas Photobooth: purikura-style photo booth */
 'use strict';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -7,6 +7,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let CW = 960, CH = 720;              // size of each photo (set by the chosen layout)
 const SHOT_SECONDS = 3;              // self timer per photo
+
+/* The date printed on frames is the day the photos were taken */
+const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+function dateBits() {
+  const d = (typeof state !== 'undefined' && state.shotDate) || new Date(), p = n => String(n).padStart(2, '0');
+  const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+  return { y, yy: p(y % 100), m, mm: p(m), day, dd: p(day), month: MONTHS[m - 1], ymd: `${y}.${p(m)}.${p(day)}` };
+}
 
 /* Layout styles. Strips use 4:3 photos; lockscreens fit a 9:16 / 16:9 canvas */
 const STYLES = {
@@ -23,7 +31,8 @@ function layoutSpec(style, n, T = null) {
     const rows = Math.ceil(n / cols);
     const cw = 960, ch = 720, GAP = 46;
     const M = style === 'vstrip' ? 112 : 84;
-    const TOP = (style === 'hstrip' ? 116 : 90) + (T?.top || 0), FOOT = (style === 'hstrip' ? 250 : 200) + (T?.foot || 0);
+    const topX = typeof T?.top === 'function' ? T.top(style, n) : (T?.top || 0);
+    const TOP = (style === 'hstrip' ? 116 : 90) + topX, FOOT = (style === 'hstrip' ? 250 : 200) + (T?.foot || 0);
     const W = M * 2 + cols * (cw + PAD * 2) + (cols - 1) * GAP;
     const H = TOP + rows * (ch + PAD * 2) + (rows - 1) * GAP + FOOT;
     const cells = Array.from({ length: n }, (_, i) => ({
@@ -380,10 +389,66 @@ $('#btn-fs').onclick = () => {
    1. Title screen
    ============================================================ */
 $('#mascot').innerHTML = `<svg viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">${MASCOT_SVG}</svg>`;
+
+/* Two chibi Santarinas holding hands, frolicking across the title screen.
+   Left: auburn shoulder-length hair with a side part. Right: long dark-brown hair with wispy bangs. */
+function chibiGirl(o) {
+  const skin = '#f7d5c0', red = '#d92a3c', redDk = '#a81d2c', fur = '#ffffff', furSh = '#f1e6e8';
+  const fluff = (x0, x1, y, r) => { let s = ''; for (let x = x0; x <= x1; x += r * 1.5) s += `<circle cx="${x}" cy="${y}" r="${r}"/>`; return `<g fill="${fur}">${s}</g>`; };
+  const backHair = o.long
+    ? `<path d="M22 58 C16 92 18 118 24 132 C34 140 44 134 50 130 L70 130 C76 134 86 140 96 132 C102 118 104 92 98 58 Z" fill="${o.hair}"/>`
+    : `<path d="M22 58 C18 84 20 104 26 114 C36 120 46 116 50 112 L70 112 C74 116 84 120 94 114 C100 104 102 84 98 58 Z" fill="${o.hair}"/>`;
+  const legs = `
+    <g class="leg leg-a"><rect x="46" y="144" width="9" height="15" rx="4" fill="${skin}"/>
+      <path d="M43 156 h14 v10 q0 4 -4 4 h-14 q-3 0 -3 -3 q0 -4 7 -5 z" fill="${redDk}"/>${fluff(44, 56, 156, 3.2)}</g>
+    <g class="leg leg-b"><rect x="65" y="144" width="9" height="15" rx="4" fill="${skin}"/>
+      <path d="M63 156 h14 v10 q0 4 -4 4 h-14 q-3 0 -3 -3 q0 -4 7 -5 z" fill="${redDk}"/>${fluff(64, 76, 156, 3.2)}</g>`;
+  const dress = `
+    <path d="M42 96 L78 96 L94 146 L26 146 Z" fill="${red}"/>
+    <path d="M60 96 L78 96 L94 146 L70 146 Z" fill="${redDk}" opacity=".25"/>
+    ${fluff(27, 93, 146, 4.6)}
+    <rect x="38" y="116" width="44" height="6" rx="2" fill="#2a1a1a"/><rect x="56" y="115" width="8" height="8" rx="1.5" fill="none" stroke="#f3c64b" stroke-width="2"/>
+    ${o.sleeves ? '' : fluff(41, 79, 97, 4)}`;
+  // outer arm waves, inner arm reaches to hold hands
+  const armSkin = (d) => `<path d="${d}" stroke="${skin}" stroke-width="8" stroke-linecap="round" fill="none"/>`;
+  const armSleeve = (d) => `<path d="${d}" stroke="${red}" stroke-width="11" stroke-linecap="round" fill="none"/>`;
+  const outer = o.side === 'left'
+    ? (o.sleeves ? armSleeve('M44 102 Q32 110 24 124') + `<circle cx="23" cy="126" r="6" fill="${fur}"/><circle cx="21" cy="131" r="5" fill="${skin}"/>` : armSkin('M44 102 Q32 112 22 126') + `<circle cx="21" cy="128" r="5" fill="${skin}"/>`)
+    : (o.sleeves ? armSleeve('M76 102 Q88 110 96 124') + `<circle cx="97" cy="126" r="6" fill="${fur}"/><circle cx="99" cy="131" r="5" fill="${skin}"/>` : armSkin('M76 102 Q88 112 98 126') + `<circle cx="99" cy="128" r="5" fill="${skin}"/>`);
+  const inner = o.side === 'left'
+    ? (o.sleeves ? armSleeve('M76 102 Q96 114 106 120') : armSkin('M76 102 Q96 116 110 121')) + `<circle cx="112" cy="122" r="5.5" fill="${skin}"/>`
+    : (o.sleeves ? armSleeve('M44 102 Q24 114 14 120') + `<circle cx="13" cy="120" r="6" fill="${fur}"/>` : armSkin('M44 102 Q24 116 10 121')) + `<circle cx="8" cy="122" r="5.5" fill="${skin}"/>`;
+  const face = `
+    <ellipse cx="60" cy="62" rx="37" ry="34" fill="${skin}"/>
+    <g fill="#2b1712"><ellipse cx="46" cy="66" rx="4.6" ry="6"/><ellipse cx="74" cy="66" rx="4.6" ry="6"/></g>
+    <g fill="#fff"><circle cx="47.6" cy="63.6" r="1.9"/><circle cx="75.6" cy="63.6" r="1.9"/><circle cx="44.8" cy="68.6" r=".9"/><circle cx="72.8" cy="68.6" r=".9"/></g>
+    <g fill="#ff8fa3" opacity=".55"><ellipse cx="37" cy="76" rx="6" ry="3.6"/><ellipse cx="83" cy="76" rx="6" ry="3.6"/></g>
+    <path d="M53 76 Q60 86 67 76 Z" fill="#c2384c"/><path d="M55 77 Q60 79.5 65 77 L64.5 78.5 Q60 80 55.5 78.5 Z" fill="#fff"/>`;
+  const front = o.long
+    ? `<path d="M23 62 C21 36 38 25 60 25 C82 25 99 36 97 62 C95 50 92 42 87 37 L33 37 C28 42 25 50 23 62 Z" fill="${o.hair}"/>
+       ${[37, 48, 60, 72, 83].map((x, i) => `<path d="M${x - 6.5} 30 C${x - 7} 40 ${x - 3} ${45 + (i % 2) * 3} ${x} ${47 + (i % 2) * 3} C${x + 3} ${45 + (i % 2) * 3} ${x + 7} 40 ${x + 6.5} 30 Z" fill="${o.hair}"/>`).join('')}
+       <path d="M24 58 C20 80 22 100 30 114 C31 98 31 80 33 62 Z M96 58 C100 80 98 100 90 114 C89 98 89 80 87 62 Z" fill="${o.hair}"/>`
+    : `<path d="M24 62 C21 40 30 26 46 25 L78 25 C94 28 99 44 97 62 C93 50 86 43 74 40 C62 38 50 42 41 35 C35 41 28 50 24 62 Z" fill="${o.hair}"/>
+       <path d="M24 60 C21 80 23 96 30 106 C31 92 31 76 33 64 Z M96 60 C99 80 97 96 90 106 C89 92 89 76 87 64 Z" fill="${o.hair}"/>
+       <path d="M46 30 Q60 34 76 33" stroke="${o.hi}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>`;
+  const hat = `<g class="hat">
+    <path d="M27 20 C30 -4 66 -12 86 0 C98 7 104 18 107 31 C101 24 96 21 91 21 Z" fill="${red}"/>
+    <path d="M27 20 C36 6 54 0 70 2 C60 8 50 14 46 20 Z" fill="${redDk}" opacity=".3"/>
+    <rect x="21" y="15" width="78" height="13" rx="6.5" fill="${fur}"/>
+    <rect x="21" y="22" width="78" height="6" rx="3" fill="${furSh}"/>
+    <circle cx="108" cy="33" r="7.5" fill="${fur}"/><circle cx="110" cy="31" r="2.6" fill="#fff"/></g>`;
+  return `<g transform="translate(${o.x} 0)">${backHair}${legs}${dress}${face}${front}${outer}${inner}${hat}</g>`;
+}
+const CHIBI_SVG = `<svg viewBox="-6 -4 236 180" xmlns="http://www.w3.org/2000/svg">
+  ${chibiGirl({ x: 0, side: 'left', hair: '#9a3e2b', hi: '#c0614a', long: false, sleeves: false })}
+  ${chibiGirl({ x: 104, side: 'right', hair: '#3e221c', hi: '#7a3a30', long: true, sleeves: true })}
+  <path d="M110 100 c-3 -4 -9 -2 -7 3 c1 3 7 6 7 6 c0 0 6 -3 7 -6 c2 -5 -4 -7 -7 -3z" fill="#ff5fa2" class="hand-heart"/>
+</svg>`;
+$('#frolic').innerHTML = CHIBI_SVG;
 (function buildLogo() {
-  const text = 'Merry Puri ☆';
+  const text = 'The Christmas|Photobooth ☆';
   const colors = ['#e8394d', '#ff5fa2', '#1f9d55', '#f0a818', '#e8394d', '#3ddc97'];
-  $('#logo').innerHTML = [...text].map((ch, i) => ch === ' '
+  $('#logo').innerHTML = [...text].map((ch, i) => ch === '|' ? '<br>' : ch === ' '
     ? '<span class="sp"></span>'
     : `<span class="ch" style="color:${ch === '☆' ? '#ffcf4a' : colors[i % colors.length]};animation-delay:${0.5 + i * 0.08}s,${1.6 + i * 0.12}s">${ch}</span>`
   ).join('');
@@ -478,6 +543,7 @@ $('#btn-cam-retry').onclick = startCam;
 
 function enterShoot() {
   state.photos = [];
+  state.shotDate = null;
   const spec = layoutSpec(state.style, state.count, THEMES[state.theme]);
   CW = spec.cw; CH = spec.ch;
   $('.cam-inner').style.setProperty('--ar', CW / CH);
@@ -555,6 +621,7 @@ async function runShoot() {
     sfx.shutter();
     const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     const shot = capture();
+    if (!state.shotDate) state.shotDate = new Date();
     state.photos.push({ base: shot, ink: mk(CW, CH), strokes: [], items: [], history: [] });
     const slot = $$('#tray .slot')[i];
     slot.classList.add('filled');
@@ -1272,9 +1339,10 @@ function buildComposite() {
   const font = '"Mochiy Pop One", "Fredoka", sans-serif';
   const want = Math.round(64 * big), maxW = W - 2 * s.M - 260 * big;
   const fit = (t, sz) => { ctx.font = `${sz}px ${font}`; const w = ctx.measureText(t).width; return w > maxW ? Math.floor(sz * maxW / w) : sz; };
-  let lines = ['Merry Christmas ♡ 2026.12.24'];
+  const D = dateBits();
+  let lines = [`Merry Christmas ♡ ${D.ymd}`];
   let size = fit(lines[0], want);
-  if (size < want * 0.85) { lines = ['Merry Christmas ♡', '2026.12.24']; size = Math.min(fit(lines[0], want), want); }
+  if (size < want * 0.85) { lines = ['Merry Christmas ♡', D.ymd]; size = Math.min(fit(lines[0], want), want); }
   ctx.font = `${size}px ${font}`;
   const tw = Math.max(...lines.map(t => ctx.measureText(t).width));
   const lh = size * 1.25, top = s.footY - (lines.length - 1) * lh / 2;

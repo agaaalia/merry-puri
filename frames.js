@@ -1,4 +1,4 @@
-/* Merry Puri ☆: modern frames (Luxe Velvet, Editorial Bold, Film Polaroid, Y2K Chrome)
+/* The Christmas Photobooth: modern frames (Luxe Velvet, Editorial Bold, Film Polaroid, Y2K Chrome)
    Each frame paints its own background, draws each photo its own way, then adds
    decorations and the footer text. Sizes scale with the layout, so every layout works. */
 'use strict';
@@ -187,13 +187,14 @@ const MODERN_THEMES = {
       ctx.restore();
       ctx.font = `600 ${Math.round(Math.max(16, F * 0.05))}px Cinzel, "Playfair Display", serif`;
       ctx.fillStyle = gold; ctx.textBaseline = 'middle';
-      FX.spaced(ctx, 'DECEMBER 24 · 2026', W / 2, fy + F * 0.8, 0.42);
+      const D = dateBits();
+      FX.spaced(ctx, `${D.month} ${D.day} · ${D.y}`, W / 2, fy + F * 0.8, 0.42);
     },
   },
 
   /* ---------------- Editorial Bold ---------------- */
   edit: {
-    modern: true, top: 250, foot: 210, ink: '#b3121f', mast: true,
+    modern: true, top: st => (st === 'hstrip' ? 250 : 370), foot: 150, ink: '#b3121f', mast: true,
     fonts: ['800 60px "Bodoni Moda"', 'italic 500 40px "Bodoni Moda"', '500 20px Oswald'],
     paint(ctx, W, H) {
       ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0, 0, W, H);
@@ -236,28 +237,33 @@ const MODERN_THEMES = {
         const cx = align === 'l' ? L + w / 2 : align === 'r' ? R - w / 2 : (L + R) / 2;
         FX.spaced(ctx, t, cx, by, 0.18);
       };
-      put('THE HOLIDAY ISSUE', 'l'); put('VOL. 24', 'c'); put('DECEMBER 2026', 'r');
-      // MERRY XMAS
+      const D = dateBits();
+      put('THE HOLIDAY ISSUE', 'l'); put(`NO. ${D.day}`, 'c'); put(`${D.month} ${D.y}`, 'r');
+      // SEASON'S GREETINGS: one line when there's width, stacked when the sheet is narrow
       const mast = z => `800 ${z}px "Bodoni Moda", "Playfair Display", serif`;
-      const room = barTop - Math.max(18, barS);
-      const msz = FX.fit(ctx, mast, 'MERRY XMAS', Math.round(Math.min(s.ch * 0.34, room * 1.1)), span);
-      ctx.font = mast(msz); ctx.fillStyle = '#b3121f'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText('MERRY XMAS', W / 2, barTop - barS * 0.5);
-      // footer
-      const ti = z => `italic 500 ${z}px "Bodoni Moda", "Playfair Display", serif`;
-      const tsz = FX.fit(ctx, ti, '& a Happy New Year', Math.round(F * 0.22), span * 0.85);
-      ctx.font = ti(tsz); ctx.fillStyle = '#111'; ctx.textBaseline = 'middle';
-      ctx.fillText('& a Happy New Year', W / 2, fy + F * 0.3);
-      ctx.font = `500 ${Math.round(Math.max(14, F * 0.065))}px Oswald, sans-serif`; ctx.fillStyle = '#b3121f';
-      FX.spaced(ctx, 'MERRY CHRISTMAS · 2026.12.24', W / 2, fy + F * 0.52, 0.3);
-      // barcode + holly
-      const bh = F * 0.2, bx = L, bTop = fy + F * 0.62;
+      const room = barTop - Math.max(18, barS), base = barTop - barS * 0.5;
+      const want = Math.round(Math.min(s.ch * 0.34, room * 1.1));
+      ctx.fillStyle = '#b3121f'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      const one = FX.fit(ctx, mast, 'SEASON’S GREETINGS', want, span);
+      if (one >= want * 0.62 || room < want * 1.4) {
+        ctx.font = mast(one); ctx.fillText('SEASON’S GREETINGS', W / 2, base);
+      } else {
+        const sz = Math.min(FX.fit(ctx, mast, 'GREETINGS', want, span), FX.fit(ctx, mast, 'SEASON’S', want, span), Math.round(room / 1.9));
+        ctx.font = mast(sz);
+        ctx.fillText('SEASON’S', W / 2, base - sz * 0.86);
+        ctx.fillText('GREETINGS', W / 2, base);
+      }
+      // footer: date line, barcode, holly
+      ctx.textBaseline = 'middle';
+      ctx.font = `500 ${Math.round(Math.max(16, F * 0.085))}px Oswald, sans-serif`; ctx.fillStyle = '#b3121f';
+      FX.spaced(ctx, `MERRY CHRISTMAS · ${D.ymd}`, W / 2, fy + F * 0.3, 0.3);
+      const bh = F * 0.24, bx = L, bTop = fy + F * 0.5;
       ctx.fillStyle = '#111';
       let x = bx;
       for (let i = 0; i < 38; i++) { const w = [1, 1, 2, 3][(i * 7) % 4] * F * 0.006; ctx.fillRect(x, bTop, w, bh); x += w + [1, 2, 1, 3][(i * 5) % 4] * F * 0.005; }
       ctx.font = `500 ${Math.round(Math.max(10, F * 0.03))}px Oswald, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       ctx.fillText('FREE · HUGS INCLUDED', bx, bTop + bh + F * 0.015);
-      FX.holly(ctx, R - F * 0.12, fy + F * 0.76, F * 0.14, '#1f6b43', 'red');
+      FX.holly(ctx, R - F * 0.12, fy + F * 0.7, F * 0.16, '#1f6b43', 'red');
       // candy-cane stripe along the bottom
       this.stripe(ctx, 0, H - F * 0.05, W, F * 0.05);
     },
@@ -381,7 +387,8 @@ const MODERN_THEMES = {
       ctx.font = hand(sz); ctx.fillStyle = '#3a2617'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('merry christmas', W / 2, fy + F * 0.4);
       ctx.font = `${Math.round(F * 0.15)}px "Reenie Beanie", cursive`; ctx.fillStyle = '#5a3d26';
-      ctx.fillText('24 · 12 · 26', W / 2, fy + F * 0.66);
+      const D = dateBits();
+      ctx.fillText(`${D.dd} · ${D.mm} · ${D.yy}`, W / 2, fy + F * 0.66);
     },
   },
 
@@ -458,7 +465,7 @@ const MODERN_THEMES = {
         ctx.lineWidth = Math.max(1, sz * 0.012); ctx.strokeStyle = 'rgba(90,100,125,.7)'; ctx.strokeText(t, W / 2, y);
       });
       ctx.font = `${Math.round(Math.max(14, F * 0.06))}px Silkscreen, monospace`; ctx.fillStyle = '#6c5bd6';
-      FX.spaced(ctx, '♡ 12.24.2026 ♡ XOXO', W / 2, fy + F * 0.86, 0.12);
+      FX.spaced(ctx, `♡ ${dateBits().ymd} ♡ XOXO`, W / 2, fy + F * 0.86, 0.12);
     },
     cane(ctx, x, y, len, lw) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(0.3);

@@ -428,3 +428,26 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .magic-chips button:hover { background: #ffe0ec; transform: translateY(-2px); }
 .magic-all { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
 .magic-all input { width: 18px; height: 18px; accent-color: var(--pink); }
+
+/* ---------- Title: credit + frolicking chibis ---------- */
+.logo { white-space: normal; font-size: clamp(54px, 7.4vw, 104px); line-height: 1.08; }
+.credit {
+  margin-top: 16px; font-family: var(--round); font-weight: 600; font-size: 19px; letter-spacing: .04em;
+  color: var(--ink); opacity: .75;
+}
+#screen-title { padding-bottom: 170px; }
+.frolic {
+  position: fixed; left: 0; bottom: 6px; width: 200px; height: 152px; z-index: 3; pointer-events: none;
+  animation: frolicX 20s linear infinite;
+}
+.frolic svg { width: 100%; height: 100%; overflow: visible; animation: hop .6s ease-in-out infinite; transform-origin: 50% 100%; }
+.frolic .leg { transform-box: fill-box; transform-origin: 50% 0; animation: kick .3s ease-in-out infinite alternate; }
+.frolic .leg-b { animation-direction: alternate-reverse; }
+.frolic .hat { transform-box: fill-box; transform-origin: 20% 90%; animation: hatBob .6s ease-in-out infinite; }
+.frolic .hand-heart { transform-box: fill-box; transform-origin: 50% 100%; animation: heartPop 1.2s ease-in-out infinite; }
+@keyframes frolicX { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 30px)); } }
+@keyframes hop { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-18px) rotate(2deg); } }
+@keyframes kick { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes hatBob { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes heartPop { 0%, 100% { transform: translateY(-4px) scale(.8); opacity: .7; } 50% { transform: translateY(-14px) scale(1.15); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .frolic { animation: none; left: 40px; } .frolic svg, .frolic .leg, .frolic .hat { animation: none; } }

@@ -1,4 +1,4 @@
-# Merry Puri ☆ — Christmas Photo Booth
+# The Christmas Photobooth ☆
 
 A cute, Japanese purikura-style Christmas photo booth that runs in the browser on a laptop.
 
