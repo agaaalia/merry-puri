@@ -577,7 +577,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- GIF on the final screen ---------- */
 .gif-row { display: flex; gap: 12px; align-items: center; }
-.gif-row img { width: 96px; border-radius: 10px; background: #fff3f6; min-height: 64px; box-shadow: 0 0 0 2px var(--pink-line); }
+.gif-row video, .gif-row img { width: 72px; aspect-ratio: auto; object-fit: cover; border-radius: 10px; background: #fff3f6; min-height: 64px; box-shadow: 0 0 0 2px var(--pink-line); }
 .gif-row > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.gif-row .hidden { display: none; }
 .gif-row small { font-size: 12px; opacity: .7; }
 .btn:disabled { opacity: .5; }

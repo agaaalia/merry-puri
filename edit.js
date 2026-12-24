@@ -299,8 +299,144 @@ ecv.addEventListener('wheel', e => {
 $('#btn-edit-next').onclick = () => { music.stop(); enterDecorate(); };
 
 /* ============================================================
-   Animated GIF of the decorated photos (no frame), made on this device
+   Instagram-ready video of the decorated photos (no frame), made on this device.
+   9:16, 1080×1920, H.264 MP4, so it posts straight to Reels / Stories and
+   AirDrops into the Photos app as a video. Falls back to a GIF if the
+   browser can't make video.
    ============================================================ */
+const VID = { w: 1080, h: 1920, fps: 30, hold: 1.1, fade: 0.18, minLen: 7 };
+
+/* separable box blur, in place (3 passes ≈ gaussian); same result in every browser */
+function boxBlur(d, w, h, r) {
+  const tmp = new Float32Array(Math.max(w, h) * 4), n = r * 2 + 1;
+  const pass = (len, count, idx) => {
+    for (let line = 0; line < count; line++) {
+      for (let i = 0; i < len; i++) { const o = idx(line, i); tmp[i * 4] = d[o]; tmp[i * 4 + 1] = d[o + 1]; tmp[i * 4 + 2] = d[o + 2]; }
+      let sr = 0, sg = 0, sb = 0;
+      for (let i = -r; i <= r; i++) { const q = Math.min(len - 1, Math.max(0, i)) * 4; sr += tmp[q]; sg += tmp[q + 1]; sb += tmp[q + 2]; }
+      for (let i = 0; i < len; i++) {
+        const o = idx(line, i); d[o] = sr / n; d[o + 1] = sg / n; d[o + 2] = sb / n;
+        const add = Math.min(len - 1, i + r + 1) * 4, sub = Math.max(0, i - r) * 4;
+        sr += tmp[add] - tmp[sub]; sg += tmp[add + 1] - tmp[sub + 1]; sb += tmp[add + 2] - tmp[sub + 2];
+      }
+    }
+  };
+  pass(w, h, (y, x) => (y * w + x) * 4);
+  pass(h, w, (x, y) => (y * w + x) * 4);
+}
+
+/* one finished 9:16 card per photo: soft blurred backdrop + the photo, centred */
+function videoCard(src) {
+  const { w, h } = VID, c = mk(w, h), x = c.getContext('2d');
+  // backdrop: cover-scale the photo, blur it cheaply by shrinking + enlarging (works in Safari)
+  const sw = src.width, sh = src.height, bw = 270, bh = 480;
+  const t = mk(bw, bh), tx = t.getContext('2d', { willReadFrequently: true }), k = Math.max(bw / sw, bh / sh);
+  tx.imageSmoothingQuality = 'high'; tx.drawImage(src, (bw - sw * k) / 2, (bh - sh * k) / 2, sw * k, sh * k);
+  const img = tx.getImageData(0, 0, bw, bh); boxBlur(img.data, bw, bh, 14); boxBlur(img.data, bw, bh, 14); boxBlur(img.data, bw, bh, 14);
+  tx.putImageData(img, 0, 0);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(t, 20, 20, bw - 40, bh - 40, 0, 0, w, h);   // trim the soft edges
+  x.fillStyle = 'rgba(255,255,255,.28)'; x.fillRect(0, 0, w, h);
+  // the photo itself, fitted with breathing room, rounded corners and a soft shadow
+  const pad = 70, f = Math.min((w - pad * 2) / sw, (h - 360) / sh);
+  const pw = Math.round(sw * f), phh = Math.round(sh * f), px = (w - pw) / 2, py = (h - phh) / 2;
+  const r = 34;
+  x.save(); x.shadowColor = 'rgba(60,20,30,.35)'; x.shadowBlur = 50; x.shadowOffsetY = 16;
+  x.beginPath(); x.roundRect(px - 14, py - 14, pw + 28, phh + 28, r + 10); x.fillStyle = '#fff'; x.fill(); x.restore();
+  x.save(); x.beginPath(); x.roundRect(px, py, pw, phh, r); x.clip(); x.drawImage(src, px, py, pw, phh); x.restore();
+  return c;
+}
+
+/* frame-by-frame plan: hold each photo, quick crossfade to the next, loop the set
+   until the clip is long enough for a Reel (and ends back on the first photo so it loops cleanly) */
+function videoPlan(n) {
+  const per = VID.hold, rounds = Math.max(1, Math.ceil(VID.minLen / (per * n)));
+  const total = Math.round(per * n * rounds * VID.fps), fadeF = Math.round(VID.fade * VID.fps), perF = Math.round(per * VID.fps);
+  return { total, at(f) {
+    const slot = Math.floor(f / perF), into = f - slot * perF, a = slot % n, b = (slot + 1) % n;
+    const mix = into >= perF - fadeF ? (into - (perF - fadeF) + 1) / (fadeF + 1) : 0;
+    return { a, b, mix };
+  } };
+}
+function paintFrame(x, cards, { a, b, mix }) {
+  x.globalAlpha = 1; x.drawImage(cards[a], 0, 0);
+  if (mix > 0) { x.globalAlpha = mix * mix * (3 - 2 * mix); x.drawImage(cards[b], 0, 0); x.globalAlpha = 1; }
+}
+
+let muxLib = null;
+async function h264Config() {
+  if (!window.VideoEncoder) return null;
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) {
+    const cfg = { codec, width: VID.w, height: VID.h, bitrate: 8_000_000, framerate: VID.fps, avc: { format: 'avc' } };
+    try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) return cfg; } catch (e) { }
+  }
+  return null;
+}
+
+/* fast path: WebCodecs H.264 + MP4 muxer (Safari 16.4+, Chrome, Edge). Faster than real time. */
+async function videoWebCodecs(cards, cfg, onProgress) {
+  muxLib = muxLib || await import('./vendor/mp4-muxer/mp4-muxer.mjs');
+  const { Muxer, ArrayBufferTarget } = muxLib;
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: VID.w, height: VID.h, frameRate: VID.fps }, fastStart: 'in-memory' });
+  let fail = null;
+  const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { fail = e; } });
+  enc.configure(cfg);
+  const plan = videoPlan(cards.length), c = mk(VID.w, VID.h), x = c.getContext('2d');
+  const us = 1e6 / VID.fps;
+  for (let f = 0; f < plan.total; f++) {
+    if (fail) throw fail;
+    paintFrame(x, cards, plan.at(f));
+    const vf = new VideoFrame(c, { timestamp: Math.round(f * us), duration: Math.round(us) });
+    enc.encode(vf, { keyFrame: f % VID.fps === 0 }); vf.close();
+    if (enc.encodeQueueSize > 8) await new Promise(r => enc.addEventListener('dequeue', r, { once: true }));
+    if (f % 15 === 0) { onProgress?.(f / plan.total); await sleep(0); }
+  }
+  await enc.flush(); enc.close();
+  if (fail) throw fail;
+  muxer.finalize();
+  return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+}
+
+/* backup path: record the canvas in real time with MediaRecorder, only if it writes MP4 */
+async function videoRecorder(cards, onProgress) {
+  const type = ['video/mp4;codecs=avc1', 'video/mp4'].find(t => window.MediaRecorder?.isTypeSupported?.(t));
+  if (!type || !HTMLCanvasElement.prototype.captureStream) return null;
+  const plan = videoPlan(cards.length), c = mk(VID.w, VID.h), x = c.getContext('2d');
+  paintFrame(x, cards, plan.at(0));
+  const stream = c.captureStream(VID.fps), rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000 });
+  const parts = []; rec.ondataavailable = e => e.data.size && parts.push(e.data);
+  const done = new Promise(r => rec.onstop = r);
+  rec.start(250);
+  const t0 = performance.now(), ms = plan.total / VID.fps * 1000;
+  await new Promise(res => {
+    const tick = () => {
+      const el = performance.now() - t0;
+      if (el >= ms) return res();
+      paintFrame(x, cards, plan.at(Math.min(plan.total - 1, Math.floor(el / 1000 * VID.fps))));
+      onProgress?.(el / ms); requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  rec.stop(); stream.getTracks().forEach(t => t.stop()); await done;
+  return new Blob(parts, { type: 'video/mp4' });
+}
+
+/* returns { blob, ext, kind } — an MP4 whenever the device can, otherwise a GIF */
+async function makeClip(canvases, onProgress) {
+  const cards = canvases.map(videoCard);
+  try {
+    const cfg = await h264Config();
+    if (cfg) return { blob: await videoWebCodecs(cards, cfg, onProgress), ext: 'mp4', kind: 'video' };
+  } catch (e) { console.warn('WebCodecs video failed, trying the recorder', e); }
+  try {
+    const b = await videoRecorder(cards, onProgress);
+    if (b && b.size) return { blob: b, ext: 'mp4', kind: 'video' };
+  } catch (e) { console.warn('Recorder video failed, making a GIF', e); }
+  return { blob: await makeGif(canvases), ext: 'gif', kind: 'gif' };
+}
+window.makeClip = makeClip;
+
+/* GIF fallback for browsers without any MP4 encoder */
 let gifLib = null;
 async function makeGif(canvases) {
   gifLib = gifLib || await import('./vendor/gifenc/gifenc.esm.js');

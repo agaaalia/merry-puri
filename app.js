@@ -1412,9 +1412,11 @@ async function finish() {
   $('#printing').classList.remove('hidden');
   $('#include-singles').checked = false;
   $('#include-gif').checked = false;
+  $('#include-gif-label').textContent = 'Also include the video (for Instagram)';
   const many = state.photos.length > 1;
   $('#gif-row').classList.toggle('hidden', !many); $('#include-gif-row').classList.toggle('hidden', !many);
-  $('#btn-gif').disabled = true; $('#gif-status').textContent = 'Making your GIF…'; $('#gif-preview').removeAttribute('src');
+  $('#btn-gif').disabled = true; $('#btn-gif').textContent = '🎬 Download video'; $('#gif-status').textContent = 'Making your video…';
+  $('#gif-preview').removeAttribute('src'); $('#gif-preview').classList.add('hidden'); $('#gif-img').classList.add('hidden'); $('#gif-img').removeAttribute('src');
   show('screen-final');
   sfx.chime();
   const fontsWanted = ['80px "Mochiy Pop One"', ...(THEMES[state.theme].fonts || [])];
@@ -1432,13 +1434,22 @@ async function finish() {
   state.final = { file: new File([blob], `${name}.jpg`, { type: 'image/jpeg' }), singles, url: URL.createObjectURL(blob) };
   if (many) {
     const fin = state.final;
-    makeGif(state.photos.map(photoCanvas)).then(g => {
+    makeClip(state.photos.map(photoCanvas), p => {
+      if (state.final === fin) $('#gif-status').textContent = `Making your video… ${Math.round(p * 100)}%`;
+    }).then(({ blob, ext, kind }) => {
       if (state.final !== fin) return;
-      fin.gif = new File([g], `${name}.gif`, { type: 'image/gif' });
-      fin.gifUrl = URL.createObjectURL(g);
-      $('#gif-preview').src = fin.gifUrl;
-      $('#btn-gif').disabled = false; $('#gif-status').textContent = `${state.photos.length} photos · loops forever`;
-    }).catch(err => { console.error(err); $('#gif-status').textContent = 'The GIF didn\'t work this time.'; });
+      fin.gif = new File([blob], `${name}.${ext}`, { type: blob.type });
+      fin.gifUrl = URL.createObjectURL(blob);
+      if (kind === 'video') {
+        const v = $('#gif-preview'); v.src = fin.gifUrl; v.classList.remove('hidden'); v.play().catch(() => {});
+        $('#gif-status').textContent = 'Instagram-ready · 9:16 MP4';
+      } else {
+        const im = $('#gif-img'); im.src = fin.gifUrl; im.classList.remove('hidden');
+        $('#btn-gif').textContent = '🎞 Download GIF'; $('#include-gif-label').textContent = 'Also include the GIF';
+        $('#gif-status').textContent = 'This browser can\'t make video, so here\'s a GIF';
+      }
+      $('#btn-gif').disabled = false;
+    }).catch(err => { console.error(err); $('#gif-status').textContent = 'The video didn\'t work this time.'; });
   }
   const img = $('#final-img');
   img.src = state.final.url;
@@ -1458,7 +1469,10 @@ function saveFile(f) {
   a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
-$('#btn-gif').onclick = () => { if (!state.final?.gif) return; saveFile(state.final.gif); toast('GIF saved to your Downloads folder 🎞'); };
+$('#btn-gif').onclick = () => {
+  if (!state.final?.gif) return; saveFile(state.final.gif);
+  toast(state.final.gif.type === 'image/gif' ? 'GIF saved to your Downloads folder 🎞' : 'Video saved to your Downloads folder 🎬');
+};
 $('#btn-share').onclick = async () => {
   if (!state.final) return;
   const files = filesToSend();

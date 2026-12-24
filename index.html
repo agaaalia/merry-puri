@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Playfair+Display:ital,wght@1,700&family=Great+Vibes&family=Mountains+of+Christmas:wght@700&family=Pinyon+Script&family=Cinzel:wght@600&family=Bodoni+Moda:ital,wght@0,800;1,500&family=Oswald:wght@500&family=Homemade+Apple&family=Reenie+Beanie&family=Bagel+Fat+One&family=Silkscreen&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261224a">
+<link rel="stylesheet" href="styles.css?v=20261224b">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -269,11 +269,12 @@
       <p class="share-hint">On a Mac, choose <b>AirDrop</b> and tap your iPhone. 🍎</p>
       <button class="btn btn-wide btn-mint" id="btn-download">💾 Download to Computer</button>
       <div class="gif-row hidden" id="gif-row">
-        <img id="gif-preview" alt="Animated GIF of your photos">
-        <div><button class="btn btn-sm" id="btn-gif">🎞 Download GIF</button><small id="gif-status">Making your GIF…</small></div>
+        <video id="gif-preview" class="hidden" muted loop playsinline autoplay aria-label="Video of your photos"></video>
+        <img id="gif-img" class="hidden" alt="Animated GIF of your photos">
+        <div><button class="btn btn-sm" id="btn-gif">🎬 Download video</button><small id="gif-status">Making your video…</small></div>
       </div>
       <label class="check"><input type="checkbox" id="include-singles"> Also include each single photo</label>
-      <label class="check hidden" id="include-gif-row"><input type="checkbox" id="include-gif"> Also include the GIF</label>
+      <label class="check hidden" id="include-gif-row"><input type="checkbox" id="include-gif"> <span id="include-gif-label">Also include the video (for Instagram)</span></label>
       <button class="btn btn-ghost btn-wide" id="btn-restart">↺ Start Over</button>
     </aside>
   </div>
@@ -281,11 +282,11 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="stickers.js?v=20261224a"></script>
-<script src="frames.js?v=20261224a"></script>
-<script src="wheel.js?v=20261224a"></script>
-<script src="app.js?v=20261224a"></script>
-<script src="edit.js?v=20261224a"></script>
-<script src="magic.js?v=20261224a"></script>
+<script src="stickers.js?v=20261224b"></script>
+<script src="frames.js?v=20261224b"></script>
+<script src="wheel.js?v=20261224b"></script>
+<script src="app.js?v=20261224b"></script>
+<script src="edit.js?v=20261224b"></script>
+<script src="magic.js?v=20261224b"></script>
 </body>
 </html>
