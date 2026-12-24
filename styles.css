@@ -582,3 +582,15 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .gif-row .hidden { display: none; }
 .gif-row small { font-size: 12px; opacity: .7; }
 .btn:disabled { opacity: .5; }
+
+/* decorate: thumbnail delete + magic previous/next */
+.th-item { position: relative; display: flex; flex-direction: column; gap: 10px; flex: none; }
+.th-del {
+  position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid #fff; background: #e0445e; color: #fff; font: 700 18px/1 inherit; cursor: pointer;
+  display: grid; place-items: center; padding: 0 0 2px; box-shadow: 0 2px 6px rgba(0,0,0,.25); z-index: 2;
+}
+.th-del:hover { background: #c22a45; }
+.magic-nav { display: flex; gap: 8px; margin-top: 8px; }
+.magic-nav .btn { flex: 1; }
+@media (pointer: coarse) { .th-del { width: 34px; height: 34px; font-size: 22px; } }

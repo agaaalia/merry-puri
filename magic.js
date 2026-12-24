@@ -482,6 +482,41 @@ function decoratePhoto(ph, plan, idx, run, recipe) {
   B.items.forEach(it => { ph.items.push(it); ph.history.push({ t: 'item', item: it }); });
   rebuildInk(ph);
 }
+/* Previous / next look: snapshots of every photo's decorations, taken before each Magic run */
+ed.magicPast = []; ed.magicFuture = [];
+function snapLooks() {
+  const m = new Map();
+  state.photos.forEach(ph => {
+    const map = new Map();
+    const items = ph.items.map(o => { const c = { ...o }; map.set(o, c); return c; });
+    const strokes = ph.strokes.map(o => { const c = { ...o }; map.set(o, c); return c; });
+    const history = ph.history.map(h => h.t === 'item' ? { t: 'item', item: map.get(h.item) || h.item } : { t: 'stroke', s: h.s && (map.get(h.s) || h.s) });
+    m.set(ph, { items, strokes, history });
+  });
+  return m;
+}
+function putLooks(m) {
+  state.photos.forEach((ph, i) => {
+    const s = m.get(ph); if (!s) return;
+    ph.items = s.items; ph.strokes = s.strokes; ph.history = s.history;
+    rebuildInk(ph); updateThumb(i);
+  });
+  ed.selected = null; markDirty();
+}
+function magicSyncNav() {
+  $('#btn-magic-back').disabled = !ed.magicPast.length;
+  $('#btn-magic-fwd').disabled = !ed.magicFuture.length;
+}
+window.magicSyncNav = magicSyncNav;
+function magicStep(dir) {
+  const from = dir < 0 ? ed.magicPast : ed.magicFuture, to = dir < 0 ? ed.magicFuture : ed.magicPast;
+  if (!from.length || magicBusy) return;
+  to.push(snapLooks()); putLooks(from.pop()); magicSyncNav();
+  sfx.tick(); toast(dir < 0 ? '↶ Back to the previous look' : '↷ Forward to the next look', 1800);
+}
+$('#btn-magic-back').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); magicStep(-1); });
+$('#btn-magic-fwd').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); magicStep(1); });
+
 let magicBusy = false;
 async function magicDecorate() {
   if (magicBusy || !state.photos.length) return;
@@ -491,6 +526,8 @@ async function magicDecorate() {
   try {
     try { await withTimeout(loadFaces(), faceDetector ? 1 : 15000); } catch (e) { console.warn('faces unavailable', e); }
     const prompt = $('#magic-input').value.trim();
+    ed.magicPast.push(snapLooks()); if (ed.magicPast.length > 25) ed.magicPast.shift();
+    ed.magicFuture = []; magicSyncNav();
     ed.magicRun++;
     const r = rng(ed.magicRun * 31 + Date.now() % 997);
     const plan = magicPlan(prompt, r);

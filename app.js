@@ -25,9 +25,9 @@ const STYLES = {
   laptop: { counts: [1, 2, 3], def: 3 },
 };
 const PAD = 22; // white photo border
-function layoutSpec(style, n, T = null) {
+function layoutSpec(style, n, T = null, lock = null) {
   if (style === 'grid' || style === 'vstrip' || style === 'hstrip') {
-    const cols = style === 'vstrip' ? 1 : style === 'hstrip' ? n : ({ 1: 1, 2: 2, 4: 2, 6: 2 })[n];
+    const cols = style === 'vstrip' ? 1 : style === 'hstrip' ? n : (n === 1 ? 1 : 2);
     const rows = Math.ceil(n / cols);
     const cw = 960, ch = 720, GAP = 46;
     const M = style === 'vstrip' ? 112 : 84;
@@ -38,6 +38,7 @@ function layoutSpec(style, n, T = null) {
     const cells = Array.from({ length: n }, (_, i) => ({
       x: M + (i % cols) * (cw + PAD * 2 + GAP), y: TOP + Math.floor(i / cols) * (ch + PAD * 2 + GAP),
     }));
+    if (cols === 2 && n % 2) cells[n - 1].x = (W - cw - PAD * 2) / 2;   // odd count: centre the last photo
     return { W, H, cw, ch, cells, M, TOP, FOOT, footY: H - FOOT / 2 - 4, decoY: 70, film: style === 'grid' ? null : style };
   }
   const phone = style === 'phone';
@@ -53,6 +54,7 @@ function layoutSpec(style, n, T = null) {
   let cw = maxW, ch = cw / aspect;
   if (ch > maxH) { ch = maxH; cw = ch * aspect; }
   cw = Math.round(cw); ch = Math.round(ch);
+  if (lock) { cw = lock.cw; ch = lock.ch; }   // photos already taken keep their size if one is deleted
   const bw = cols * (cw + PAD * 2) + (cols - 1) * GAP, bh = rows * (ch + PAD * 2) + (rows - 1) * GAP;
   const x0 = R.x + (R.w - bw) / 2, y0 = R.y + (R.h - bh) / 2;
   const cells = Array.from({ length: n }, (_, i) => ({
@@ -1177,21 +1179,42 @@ document.addEventListener('keydown', e => {
 function selectPhoto(i) {
   ed.idx = i; ed.selected = null; ed.drawing = null; ed.drag = null;
   $$('#thumbs canvas').forEach((c, j) => c.classList.toggle('active', j === i));
+  $$('#thumbs .th-item').forEach((c, j) => c.classList.toggle('active', j === i));
   markDirty();
+}
+function renderThumbs() {
+  const th = $('#thumbs');
+  th.innerHTML = '';
+  const one = state.photos.length === 1;
+  state.photos.forEach((ph, i) => {
+    const w = document.createElement('div'); w.className = 'th-item';
+    const c = mk(192, Math.round(192 * CH / CW));
+    c.onclick = () => { selectPhoto(i); sfx.tick(); };
+    w.appendChild(c);
+    if (!one) {
+      const x = document.createElement('button'); x.className = 'th-del'; x.type = 'button';
+      x.title = 'Delete this photo'; x.setAttribute('aria-label', `Delete photo ${i + 1}`); x.textContent = '×';
+      x.onclick = e => { e.stopPropagation(); deletePhoto(i); };
+      w.appendChild(x);
+    }
+    const n = document.createElement('div'); n.className = 'num'; n.textContent = `♡ ${i + 1}`;
+    w.appendChild(n);
+    th.appendChild(w);
+    updateThumb(i);
+  });
+}
+function deletePhoto(i) {
+  if (state.photos.length <= 1) return;
+  if (!confirm(`Delete photo ${i + 1}? It can't be brought back.`)) return;
+  state.photos.splice(i, 1);
+  const idx = ed.idx > i ? ed.idx - 1 : Math.min(ed.idx, state.photos.length - 1);
+  renderThumbs(); selectPhoto(idx); window.magicSyncNav?.();
+  sfx.pop(); toast(`Photo deleted · ${state.photos.length} left ♡`);
 }
 function enterDecorate() {
   ed.idx = 0; ed.selected = null; ed.finishing = false;
   editor.width = CW; editor.height = CH; tmp.width = CW; tmp.height = CH;
-  const th = $('#thumbs');
-  th.innerHTML = '';
-  state.photos.forEach((ph, i) => {
-    const c = mk(192, Math.round(192 * CH / CW));
-    c.onclick = () => { selectPhoto(i); sfx.tick(); };
-    th.appendChild(c);
-    const n = document.createElement('div'); n.className = 'num'; n.textContent = `♡ ${i + 1}`;
-    th.appendChild(n);
-    updateThumb(i);
-  });
+  renderThumbs();
   setTool('pen');
   buildStamps('kawaii');
   window.magicWarmup?.();
@@ -1352,7 +1375,7 @@ function drawFilmHoles(ctx, s) {
 
 function buildComposite() {
   const T = THEMES[state.theme];
-  const s = layoutSpec(state.style, state.count, T);
+  const s = layoutSpec(state.style, state.photos.length, T, { cw: CW, ch: CH });
   const { W, H } = s, cw = s.cw + PAD * 2, ch = s.ch + PAD * 2;
   const c = mk(W, H), ctx = c.getContext('2d');
   T.paint(ctx, W, H);

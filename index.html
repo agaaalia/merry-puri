@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Playfair+Display:ital,wght@1,700&family=Great+Vibes&family=Mountains+of+Christmas:wght@700&family=Pinyon+Script&family=Cinzel:wght@600&family=Bodoni+Moda:ital,wght@0,800;1,500&family=Oswald:wght@500&family=Homemade+Apple&family=Reenie+Beanie&family=Bagel+Fat+One&family=Silkscreen&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261224b">
+<link rel="stylesheet" href="styles.css?v=20261224c">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -245,7 +245,11 @@
         </div>
         <label class="magic-all"><input type="checkbox" id="magic-all" checked> Do all my photos</label>
         <button type="button" class="btn btn-wide" id="btn-magic">✨ Decorate for me!</button>
-        <p class="magic-note">Press again for a different look. You can still move, resize or delete anything.</p>
+        <div class="magic-nav">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-magic-back" disabled>↶ Previous look</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-magic-fwd" disabled>Next look ↷</button>
+        </div>
+        <p class="magic-note">Press again for a different look, or go back to one you liked. You can still move, resize or delete anything.</p>
       </div>
 
       <div class="tool-footer">
@@ -282,11 +286,11 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="stickers.js?v=20261224b"></script>
-<script src="frames.js?v=20261224b"></script>
-<script src="wheel.js?v=20261224b"></script>
-<script src="app.js?v=20261224b"></script>
-<script src="edit.js?v=20261224b"></script>
-<script src="magic.js?v=20261224b"></script>
+<script src="stickers.js?v=20261224c"></script>
+<script src="frames.js?v=20261224c"></script>
+<script src="wheel.js?v=20261224c"></script>
+<script src="app.js?v=20261224c"></script>
+<script src="edit.js?v=20261224c"></script>
+<script src="magic.js?v=20261224c"></script>
 </body>
 </html>
