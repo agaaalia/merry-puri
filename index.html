@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Playfair+Display:ital,wght@1,700&family=Great+Vibes&family=Mountains+of+Christmas:wght@700&family=Pinyon+Script&family=Cinzel:wght@600&family=Bodoni+Moda:ital,wght@0,800;1,500&family=Oswald:wght@500&family=Homemade+Apple&family=Reenie+Beanie&family=Bagel+Fat+One&family=Silkscreen&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261223d">
+<link rel="stylesheet" href="styles.css?v=20261224a">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -115,7 +115,48 @@
   </div>
 </section>
 
-<!-- ============ 4. DECORATE ============ -->
+<!-- ============ 4. EDIT (filters, light, crop) ============ -->
+<section id="screen-edit" class="screen">
+  <header class="deco-header">
+    <div class="deco-title">フォト Edit! <span>✦ Filters &amp; crop</span></div>
+    <div class="deco-header-right">
+      <button class="btn" id="btn-edit-next">Next: Decorate ✎</button>
+    </div>
+  </header>
+  <div class="deco-body">
+    <div class="thumbs panel" id="edit-thumbs"></div>
+    <div class="canvas-area">
+      <div class="canvas-wrap"><canvas id="edit-canvas" width="960" height="720"></canvas></div>
+      <div class="hint edit-hint-row"><button type="button" class="eye" id="btn-compare" title="Hold to see the original">👁</button><span id="edit-hint"></span></div>
+    </div>
+    <div class="tools panel">
+      <div class="tool-tabs edit-tabs">
+        <button data-etab="filter" class="active">🎞<span>Filters</span></button>
+        <button data-etab="adjust">🎚<span>Adjust</span></button>
+        <button data-etab="crop">✂️<span>Crop</span></button>
+      </div>
+      <div class="tab-body active" id="etab-filter">
+        <div class="filter-grid" id="filter-grid"></div>
+        <label class="adj amt"><span class="adj-name">Intensity</span><b id="flt-amt-val"></b><input type="range" id="flt-amt" min="0" max="100" step="1" value="100"></label>
+        <button type="button" class="btn btn-ghost btn-sm btn-wide" id="btn-edit-all">✨ Use this look on all photos</button>
+      </div>
+      <div class="tab-body" id="etab-adjust">
+        <div id="adjust-list"></div>
+        <div class="adj-btns">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-adj-reset">↺ Reset</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-adj-all">✨ All photos</button>
+        </div>
+      </div>
+      <div class="tab-body" id="etab-crop">
+        <p class="magic-note">Drag the photo to move it, and zoom in to crop closer. The shape stays the same so it fits your frame.</p>
+        <label class="adj"><span class="adj-name">🔍 Zoom</span><b></b><input type="range" id="crop-zoom" min="1" max="3" step="0.01" value="1"></label>
+        <button type="button" class="btn btn-ghost btn-sm btn-wide" id="btn-crop-reset">↺ Reset crop</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. DECORATE ============ -->
 <section id="screen-decorate" class="screen">
   <header class="deco-header">
     <div class="deco-title">らくがき Time! <span>✎ Decorate</span></div>
@@ -133,9 +174,10 @@
         <button type="button" id="sel-copy">⧉ Copy</button>
         <button type="button" id="sel-front">⬆ Front</button>
         <button type="button" id="sel-font">Aa Font</button>
-        <div class="sel-colors" id="sel-colors"></div>
+        <button type="button" class="sel-color" id="sel-color" title="Colour"></button>
         <button type="button" id="sel-del" class="danger">🗑 Delete</button>
       </div>
+      <div class="wheel-pop panel hidden" id="sel-wheel-pop"><div id="sel-wheel"></div></div>
     </div>
     <div class="tools panel">
       <div class="tool-tabs">
@@ -155,7 +197,7 @@
           <button data-mode="eraser"><i>🧽</i>Eraser</button>
         </div>
         <div class="label">Color</div>
-        <div class="swatches" id="pen-colors"></div>
+        <div id="pen-colors"></div>
         <div class="label">Size</div>
         <div class="sizes" id="pen-sizes"></div>
       </div>
@@ -179,7 +221,7 @@
         <div class="label">Font style</div>
         <div class="font-picker"></div>
         <div class="label">Color</div>
-        <div class="swatches" id="text-colors"></div>
+        <div id="text-colors"></div>
         <button class="btn btn-wide" id="btn-add-text">Add text ＋</button>
       </div>
 
@@ -214,7 +256,7 @@
   </div>
 </section>
 
-<!-- ============ 5. FINAL ============ -->
+<!-- ============ 6. FINAL ============ -->
 <section id="screen-final" class="screen">
   <div class="final-layout">
     <div class="final-photo">
@@ -226,7 +268,12 @@
       <button class="btn btn-wide" id="btn-share">📱 Send to Phone</button>
       <p class="share-hint">On a Mac, choose <b>AirDrop</b> and tap your iPhone. 🍎</p>
       <button class="btn btn-wide btn-mint" id="btn-download">💾 Download to Computer</button>
+      <div class="gif-row hidden" id="gif-row">
+        <img id="gif-preview" alt="Animated GIF of your photos">
+        <div><button class="btn btn-sm" id="btn-gif">🎞 Download GIF</button><small id="gif-status">Making your GIF…</small></div>
+      </div>
       <label class="check"><input type="checkbox" id="include-singles"> Also include each single photo</label>
+      <label class="check hidden" id="include-gif-row"><input type="checkbox" id="include-gif"> Also include the GIF</label>
       <button class="btn btn-ghost btn-wide" id="btn-restart">↺ Start Over</button>
     </aside>
   </div>
@@ -234,9 +281,11 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="stickers.js?v=20261223d"></script>
-<script src="frames.js?v=20261223d"></script>
-<script src="app.js?v=20261223d"></script>
-<script src="magic.js?v=20261223d"></script>
+<script src="stickers.js?v=20261224a"></script>
+<script src="frames.js?v=20261224a"></script>
+<script src="wheel.js?v=20261224a"></script>
+<script src="app.js?v=20261224a"></script>
+<script src="edit.js?v=20261224a"></script>
+<script src="magic.js?v=20261224a"></script>
 </body>
 </html>

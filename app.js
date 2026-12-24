@@ -105,7 +105,8 @@ function tone(freq, dur, type = 'sine', vol = 0.18, when = 0) {
 }
 const decorating = () => document.getElementById('screen-decorate')?.classList.contains('active');
 const inSetup = () => document.getElementById('screen-setup')?.classList.contains('active');
-const musicScreen = () => decorating() || inSetup();
+const editing = () => document.getElementById('screen-edit')?.classList.contains('active');
+const musicScreen = () => decorating() || inSetup() || editing();
 const sfx = {
   pop() { if (musicScreen()) return; tone(660, 0.12, 'triangle', 0.15); tone(990, 0.1, 'triangle', 0.1, 0.05); },
   tick() { if (musicScreen()) return; tone(1200, 0.05, 'triangle', 0.08); },
@@ -654,17 +655,6 @@ function showCount(v, isWord) {
   void c.offsetWidth; c.classList.add('go');
 }
 
-function capture() {
-  const vw = cam.videoWidth, vh = cam.videoHeight;
-  const c = mk(CW, CH), ctx = c.getContext('2d');
-  let sw = vw, sh = vh;
-  if (vw / vh > CW / CH) sw = vh * CW / CH; else sh = vw * CH / CW;
-  ctx.translate(CW, 0); ctx.scale(-1, 1);              // mirror, like a selfie
-  ctx.drawImage(cam, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, CW, CH);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (state.beauty) beautify(c);
-  return c;
-}
 
 /* Beauty mode: soft-focus skin smoothing + brightening + dreamy white edges */
 function beautify(c) {
@@ -704,21 +694,21 @@ async function runShoot() {
     showCount('チーズ!', true);
     sfx.shutter();
     const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
-    const shot = capture();
+    const ph = newPhoto(captureRaw()), shot = ph.base;
     if (!state.shotDate) state.shotDate = new Date();
-    state.photos.push({ base: shot, ink: mk(CW, CH), strokes: [], items: [], history: [] });
+    state.photos.push(ph);
     const slot = $$('#tray .slot')[i];
     slot.classList.add('filled');
     slot.innerHTML = `<img src="${shot.toDataURL('image/jpeg', 0.6)}" alt="">`;
     await sleep(900);
   }
   stopCam();
-  camMsg('Yay! Let\'s decorate ♡');
+  camMsg('Yay! Let\'s edit ♡');
   sfx.chime();
   await sleep(1700);
   camMsg('');
   state.shooting = false;
-  enterDecorate();
+  enterEdit();
 }
 $('#btn-shoot').onclick = runShoot;
 
@@ -729,8 +719,6 @@ const editor = $('#editor'), ectx = editor.getContext('2d');
 const tmp = mk(CW, CH), tctx = tmp.getContext('2d');
 const measure = mk(10, 10).getContext('2d');
 
-const PEN_COLORS = ['#ff5fa2', '#e8394d', '#ff9f43', '#ffd93d', '#3ddc97', '#1f9d55', '#4fc3f7', '#3b5bdb', '#9b5de5', '#ffffff', '#8d5a3b', '#222222'];
-const TEXT_COLORS = ['#e8394d', '#ff5fa2', '#ff9f43', '#f0a818', '#1f9d55', '#3ddc97', '#4fc3f7', '#3b5bdb', '#9b5de5', '#8d5a3b', '#5a2a3a', '#222222'];
 const PEN_SIZES = [6, 12, 20, 32];
 
 const ed = {
@@ -748,17 +736,12 @@ const ed = {
 const cur = () => state.photos[ed.idx];
 
 /* ---- build tool UI ---- */
-function buildSwatches(el, colors, get, set) {
-  el.innerHTML = colors.map(c => `<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('');
-  const sync = () => $$('button', el).forEach(b => b.classList.toggle('active', b.dataset.c === get()));
-  $$('button', el).forEach(b => b.onclick = () => { set(b.dataset.c); sync(); sfx.tick(); });
-  sync();
-}
-buildSwatches($('#pen-colors'), PEN_COLORS, () => ed.pen.color, c => {
+makeWheel($('#pen-colors'), { get: () => ed.pen.color, set: c => {
   ed.pen.color = c;
   if (ed.pen.mode === 'eraser' || ed.pen.mode === 'rainbow') setPenMode('normal');
-});
-buildSwatches($('#text-colors'), TEXT_COLORS, () => ed.textColor, c => { ed.textColor = c; restyleSelected({ color: c }); });
+} });
+const setTextColor = c => { ed.textColor = c; restyleSelected({ color: c }); makeWheel.all.forEach(w => w.sync()); };
+makeWheel($('#text-colors'), { get: () => ed.textColor, set: setTextColor });
 function restyleSelected(p) {
   const it = ed.selected;
   if (!it || it.kind !== 'text' || !cur()?.items.includes(it)) return;
@@ -784,14 +767,14 @@ const HINTS = {
 };
 function setTool(t) {
   ed.tool = t;
-  $$('.tool-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
-  $$('.tab-body').forEach(b => b.classList.toggle('active', b.id === 'tab-' + t));
+  $$('#screen-decorate .tool-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  $$('#screen-decorate .tab-body').forEach(b => b.classList.toggle('active', b.id === 'tab-' + t));
   editor.classList.toggle('move', t !== 'pen');
   if (t === 'pen') ed.selected = null;
   $('#deco-hint').textContent = HINTS[t];
   markDirty();
 }
-$$('.tool-tabs button').forEach(b => b.onclick = () => { setTool(b.dataset.tab); sfx.tick(); });
+$$('#screen-decorate .tool-tabs button').forEach(b => b.onclick = () => { setTool(b.dataset.tab); sfx.tick(); });
 
 function buildStamps(sub) {
   ed.sub = sub;
@@ -1022,8 +1005,12 @@ function renderPhoto(ph, ctx, { withSelection = false, live = null } = {}) {
 }
 function markDirty() { ed.dirty = true; }
 /* selection bar under the photo: copy / front / colour / font / delete */
-$('#sel-colors').innerHTML = TEXT_COLORS.map(c => `<button data-c="${c}" style="background:${c}"></button>`).join('');
-$$('#sel-colors button').forEach(b => b.onclick = () => { ed.textColor = b.dataset.c; restyleSelected({ color: b.dataset.c }); buildSwatches($('#text-colors'), TEXT_COLORS, () => ed.textColor, c => { ed.textColor = c; restyleSelected({ color: c }); }); });
+const selWheel = makeWheel($('#sel-wheel'), { get: () => ed.selected?.color || ed.textColor, set: setTextColor, size: 150 });
+$('#sel-color').onclick = e => { e.stopPropagation(); selWheel.sync(); $('#sel-wheel-pop').classList.toggle('hidden'); sfx.tick(); };
+document.addEventListener('pointerdown', e => {
+  const pop = $('#sel-wheel-pop');
+  if (!pop.classList.contains('hidden') && !pop.contains(e.target) && e.target !== $('#sel-color')) pop.classList.add('hidden');
+});
 $('#sel-copy').onclick = () => duplicateItem(ed.selected);
 $('#sel-del').onclick = () => ed.selected && removeItem(ed.selected);
 $('#sel-front').onclick = () => { const ph = cur(), it = ed.selected; if (!it) return; ph.items = ph.items.filter(x => x !== it).concat(it); markDirty(); updateThumb(ed.idx); };
@@ -1032,10 +1019,11 @@ function syncSelBar() {
   const it = ed.selected && cur()?.items.includes(ed.selected) ? ed.selected : null;
   $('#sel-bar').classList.toggle('hidden', !it);
   $('#deco-hint').classList.toggle('hidden', !!it);
+  const isText = it?.kind === 'text';
+  if (!isText) $('#sel-wheel-pop').classList.add('hidden');
   if (!it) return;
-  const isText = it.kind === 'text';
-  $('#sel-colors').classList.toggle('hidden', !isText); $('#sel-font').classList.toggle('hidden', !isText);
-  if (isText) { $('#sel-font').textContent = 'Aa ' + fontOf(it).label; $$('#sel-colors button').forEach(b => b.classList.toggle('active', b.dataset.c === it.color)); }
+  $('#sel-color').classList.toggle('hidden', !isText); $('#sel-font').classList.toggle('hidden', !isText);
+  if (isText) { $('#sel-font').textContent = 'Aa ' + fontOf(it).label; $('#sel-color').style.background = it.color; }
 }
 (function loop() {
   if (ed.dirty && state.photos.length && $('#screen-decorate').classList.contains('active')) {
@@ -1423,6 +1411,10 @@ async function finish() {
   $('#final-img').classList.remove('ready');
   $('#printing').classList.remove('hidden');
   $('#include-singles').checked = false;
+  $('#include-gif').checked = false;
+  const many = state.photos.length > 1;
+  $('#gif-row').classList.toggle('hidden', !many); $('#include-gif-row').classList.toggle('hidden', !many);
+  $('#btn-gif').disabled = true; $('#gif-status').textContent = 'Making your GIF…'; $('#gif-preview').removeAttribute('src');
   show('screen-final');
   sfx.chime();
   const fontsWanted = ['80px "Mochiy Pop One"', ...(THEMES[state.theme].fonts || [])];
@@ -1436,7 +1428,18 @@ async function finish() {
     singles.push(new File([await toBlob(photoCanvas(state.photos[i]))], `${name}_photo${i + 1}.jpg`, { type: 'image/jpeg' }));
   }
   if (state.final?.url) URL.revokeObjectURL(state.final.url);
+  if (state.final?.gifUrl) URL.revokeObjectURL(state.final.gifUrl);
   state.final = { file: new File([blob], `${name}.jpg`, { type: 'image/jpeg' }), singles, url: URL.createObjectURL(blob) };
+  if (many) {
+    const fin = state.final;
+    makeGif(state.photos.map(photoCanvas)).then(g => {
+      if (state.final !== fin) return;
+      fin.gif = new File([g], `${name}.gif`, { type: 'image/gif' });
+      fin.gifUrl = URL.createObjectURL(g);
+      $('#gif-preview').src = fin.gifUrl;
+      $('#btn-gif').disabled = false; $('#gif-status').textContent = `${state.photos.length} photos · loops forever`;
+    }).catch(err => { console.error(err); $('#gif-status').textContent = 'The GIF didn\'t work this time.'; });
+  }
   const img = $('#final-img');
   img.src = state.final.url;
   $('#printing').classList.add('hidden');
@@ -1445,8 +1448,17 @@ async function finish() {
 }
 
 function filesToSend() {
-  return $('#include-singles').checked ? [state.final.file, ...state.final.singles] : [state.final.file];
+  const f = [state.final.file];
+  if ($('#include-singles').checked) f.push(...state.final.singles);
+  if ($('#include-gif').checked && state.final.gif) f.push(state.final.gif);
+  return f;
 }
+function saveFile(f) {
+  const a = document.createElement('a'), url = URL.createObjectURL(f);
+  a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+$('#btn-gif').onclick = () => { if (!state.final?.gif) return; saveFile(state.final.gif); toast('GIF saved to your Downloads folder 🎞'); };
 $('#btn-share').onclick = async () => {
   if (!state.final) return;
   const files = filesToSend();
@@ -1463,13 +1475,7 @@ $('#btn-share').onclick = async () => {
 };
 $('#btn-download').onclick = async () => {
   if (!state.final) return;
-  for (const f of filesToSend()) {
-    const a = document.createElement('a');
-    const url = URL.createObjectURL(f);
-    a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    await sleep(350);
-  }
+  for (const f of filesToSend()) { saveFile(f); await sleep(350); }
   toast('Saved to your Downloads folder ♡');
 };
 $('#btn-restart').onclick = () => {
@@ -1477,6 +1483,7 @@ $('#btn-restart').onclick = () => {
   stopCam(); music.stop();
   state.photos = [];
   if (state.final?.url) URL.revokeObjectURL(state.final.url);
+  if (state.final?.gifUrl) URL.revokeObjectURL(state.final.gifUrl);
   state.final = null;
   sfx.pop();
   show('screen-title');
